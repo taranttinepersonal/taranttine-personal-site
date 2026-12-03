@@ -23,6 +23,7 @@ import { renderPresenciais } from './pages/presenciais.js';
 import { renderPresencial } from './pages/presencial.js';
 import { renderAgenda } from './pages/agenda.js';
 import { renderFinanceiro } from './pages/financeiro.js';
+import { renderDespesas } from './pages/despesas.js';
 import { enablePushNotifications, isPushConfigured, getNotificationPermission } from '../../app/js/push.js';
 
 const NAV_ITEMS = [
@@ -30,6 +31,7 @@ const NAV_ITEMS = [
   { path: '/agenda', label: 'Agenda' },
   { path: '/presenciais', label: 'Presenciais' },
   { path: '/financeiro', label: 'Financeiro' },
+  { path: '/despesas', label: 'Despesas' },
   { path: '/avisos', label: 'Avisos' },
   { path: '/indicacoes', label: 'Indicações' },
   { path: '/checkins', label: 'Check-ins' },
@@ -120,6 +122,12 @@ route('/financeiro', async () => {
   if (!(await requireTrainer())) return;
   const main = renderShell('/financeiro');
   renderFinanceiro(main);
+});
+
+route('/despesas', async () => {
+  if (!(await requireTrainer())) return;
+  const main = renderShell('/despesas');
+  renderDespesas(main);
 });
 
 route('/presenciais', async () => {
