@@ -7,6 +7,9 @@ export const KIND_LABEL = { mensalidade: 'Mensalidade', pacote: 'Pacote de aulas
 // valores sugeridos ao criar um plano (editáveis): por aula × aulas por semana × 4; online é mensalidade
 export const PER_CLASS = { padrao: 85, premium: 100 };
 export const ONLINE_MONTHLY = 99;
+// desconto para pagamento em dinheiro (regra comercial; aparece na mensagem de cobrança e sugere o valor ao registrar)
+export const CASH_DISCOUNT_PCT = 10;
+export const cashPrice = (amount) => Math.round(Number(amount) * (100 - CASH_DISCOUNT_PCT)) / 100;
 
 export function suggestAmount(tier, perWeek) {
   if (tier === 'online') return ONLINE_MONTHLY;
@@ -134,5 +137,6 @@ export function waChargeMessage(c, clientName, settings, today) {
     ? `Oi, ${first(clientName)}! Tudo bem? 😊\n\nPassando para lembrar do pagamento abaixo, com vencimento em ${shortDate(c.due_date)}:`
     : `Oi, ${first(clientName)}! Tudo bem? 😊\n\nSegue a sua cobrança:`;
   const tail = late ? 'Se já pagou, me envia o comprovante, por favor 🙏' : 'Assim que fizer o pagamento, me envia o comprovante, por favor ✅';
-  return `${head}\n\n⭐ *${c.description}*\n💰 *Valor:* ${brl(c.amount)}\n📆 *Vencimento:* ${shortDate(c.due_date)}${pix}\n\n${tail}`;
+  const cash = Number(c.amount) > 0 ? `\n💵 *Pagando em dinheiro (${CASH_DISCOUNT_PCT}% de desconto):* ${brl(cashPrice(c.amount))}` : '';
+  return `${head}\n\n⭐ *${c.description}*\n💰 *Valor:* ${brl(c.amount)}${cash}\n📆 *Vencimento:* ${shortDate(c.due_date)}${pix}\n\n${tail}`;
 }

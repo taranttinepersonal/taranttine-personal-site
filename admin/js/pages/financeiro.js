@@ -76,14 +76,24 @@ export async function renderFinanceiro(main) {
     openModal(`<div class="pc-sum-title">Registrar pagamento</div>
       <div class="admin-row-sub">${esc(nameOf(c.client_id))} · ${esc(c.description)}</div>
       <div class="ag-row3"><label>Valor recebido<input id="x-amount" inputmode="decimal" value="${String(Number(c.amount).toFixed(2)).replace('.', ',')}"></label><label>Data<input type="date" id="x-date" value="${D.todayIso()}"></label><label>Forma<select id="x-method">${methodOptions('pix')}</select></label></div>
+      <div class="admin-row-sub">Em dinheiro, o valor sugerido já vem com ${F.CASH_DISCOUNT_PCT}% de desconto. Você pode corrigir.</div>
       ${actionsHtml('Confirmar pagamento')}`,
-    (m, close) => onSave(m, close, async (q) => {
+    (m, close) => {
+      // trocar a forma sugere o valor (com desconto no dinheiro), a não ser que o valor tenha sido digitado
+      let amountTouched = false;
+      const fmt = (n) => String(Number(n).toFixed(2)).replace('.', ',');
+      m.querySelector('#x-amount').addEventListener('input', () => { amountTouched = true; });
+      m.querySelector('#x-method').addEventListener('change', () => {
+        if (!amountTouched) m.querySelector('#x-amount').value = fmt(m.querySelector('#x-method').value === 'dinheiro' ? F.cashPrice(c.amount) : c.amount);
+      });
+      onSave(m, close, async (q) => {
       const amount = F.parseMoney(q('#x-amount').value);
       if (amount == null || amount <= 0) return { error: 'Informe o valor recebido.' };
       if (!q('#x-date').value) return { error: 'Informe a data.' };
       await D.markPaid(c.id, { paidOn: q('#x-date').value, method: q('#x-method').value, amount });
       return { ok: `Pagamento de ${nameOf(c.client_id).split(' ')[0]} registrado.` };
-    }));
+      });
+    });
   }
   function openEditCharge(c) {
     openModal(`<div class="pc-sum-title">Editar cobrança</div><div class="admin-row-sub">${esc(nameOf(c.client_id))} · só esta cobrança muda</div>
