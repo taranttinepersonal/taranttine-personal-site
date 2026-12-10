@@ -598,7 +598,7 @@
 .ag-fixedbox .pc-radio { margin: 0; }
 .ag-modal .ag-day { margin: 0; display: inline-block; }
 .ag-modal .ag-days { display: flex; flex-wrap: wrap; gap: 6px; }
-.ag-modal input[type="checkbox"] { width: auto; }
+.ag-modal input[type="checkbox"], .ag-modal input[type="radio"] { width: auto; flex: none; }
 .ag-modal .pc-radio { display: flex; align-items: center; gap: 8px; }
 
 /* semana no iPad/celular: segurar e arrastar, menu rápido */
@@ -664,3 +664,11 @@
 .fn-legend .in::before { background: var(--green); }
 .fn-legend .out::before { background: #ff7a7a; }
 @media (max-width: 700px) { .fn-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fn-stat b { font-size: 21px; } }
+
+.pc-toast.actionable { pointer-events: auto; }
+.ag-toast-btn { margin-left: 8px; background: var(--black); color: var(--green); border: 0; border-radius: 99px; padding: 5px 12px; font: inherit; font-weight: 700; font-size: 12.5px; cursor: pointer; }
+.ag-scope { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 2px; }
+.ag-scope small { color: var(--muted); font-weight: 400; }
+.ag-scope .pc-radio { align-items: flex-start; line-height: 1.35; }
+.ag-scope .pc-radio input { margin-top: 3px; }
+.ag-scope .pc-radio small { display: block; }
