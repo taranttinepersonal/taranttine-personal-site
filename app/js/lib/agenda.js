@@ -95,6 +95,7 @@ export function waMessage(type, ev, clientName, extra = {}) {
     const antes = ev.orig_date ? ` (antes: ${fmtDay(ev.orig_date)} às ${hm(ev.orig_time)})` : '';
     return `Oi, ${nome}! Remarcamos seu ${kind} ✅\n📅 Novo horário: ${quando}${antes}\nConfirma pra mim?`;
   }
+  if (type === 'novo-fixo') return `Oi, ${nome}! Atualizei o seu horário fixo ✅\n📅 A partir de agora: toda ${DOW_LONG[dowOf(ev.on_date)].toLowerCase()} às ${hm(ev.start_time)} (começando em ${pad(fromIso(ev.on_date).getDate())}/${pad(fromIso(ev.on_date).getMonth() + 1)})\nPode confirmar pra mim?`;
   if (type === 'reposicao') return `Oi, ${nome}! Sua reposição está marcada ✅\n📅 ${quando}\nConfirma pra mim?`;
   if (type === 'falta') return `Oi, ${nome}! Senti sua falta no treino de hoje. Está tudo bem? Quer que eu marque uma reposição${extra.suggest ? ` ${extra.suggest}` : ''}?`;
   if (type === 'cancelado') return `Oi, ${nome}! Precisei cancelar o treino de ${quando}. Vamos marcar a reposição? Me diz qual horário fica melhor pra você.`;
@@ -108,6 +109,20 @@ export function waLink(phone, text) {
 
 // ---------- horários fixos ----------
 export function slotLabel(s) { return `${DOW_SHORT[s.weekday]} ${hm(s.start_time)}`; }
+// Só treino de horário fixo que ainda está agendado pode virar definitivo (avulso não tem "daqui pra frente")
+export function canFix(ev) { return !!ev.slot_id && ev.kind === 'treino' && ev.status === 'agendado'; }
+// Horários fixos que batem com um horário fixo novo: mesmo dia da semana, horas sobrepostas e período em comum.
+// ignoreIds = horários que estão sendo trocados/encerrados (não contam como choque).
+export function slotClashes(slots, cand, ignoreIds = []) {
+  const c0 = toMin(cand.start_time), c1 = c0 + Math.max(1, Number(cand.duration_min) || 60);
+  return slots.filter(s => {
+    if (!s.active || ignoreIds.includes(s.id) || s.weekday !== cand.weekday) return false;
+    if (s.valid_until && s.valid_until < cand.valid_from) return false;
+    if (cand.valid_until && s.valid_from > cand.valid_until) return false;
+    const s0 = toMin(s.start_time), s1 = s0 + Math.max(1, Number(s.duration_min) || 60);
+    return c0 < s1 && s0 < c1;
+  });
+}
 
 // ---------- viagem / aviso de que não vem ----------
 // "Viagem" é um desmarcou (o aluno avisou) com a observação "Viagem": não precisa de status novo no banco.

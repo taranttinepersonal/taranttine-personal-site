@@ -1,6 +1,6 @@
 // Leitura e gravação da agenda (as regras puras ficam em app/js/lib/agenda.js).
 import { supabase } from '../../../app/js/supabaseClient.js';
-import { addDays, toIso, ABSENCES, planSwap } from '../../../app/js/lib/agenda.js';
+import { addDays, toIso, dowOf, hm, ABSENCES, planSwap } from '../../../app/js/lib/agenda.js';
 
 const must = ({ data, error }) => { if (error) throw error; return data; };
 export const isMissingAgenda = (e) => !!e && (['42P01', '42883', 'PGRST205', 'PGRST202'].includes(e.code) || /agenda_/.test(e.message || ''));
@@ -90,6 +90,18 @@ export async function changeSlotFrom(slot, fromIso, { weekday, start_time, durat
   await endSlot(slot, fromIso);
   return must(await supabase.from('agenda_slots').insert({
     client_id: slot.client_id, kind: slot.kind, title: slot.title, weekday, start_time, duration_min, valid_from: fromIso, note: slot.note,
+  }).select('*').single());
+}
+// Torna DEFINITIVO o lugar em que o atendimento está agora: o horário fixo antigo termina na data original
+// e passa a existir um horário fixo novo, no dia da semana e na hora atuais do atendimento.
+// ev = o atendimento já no lugar novo (on_date/start_time); slot = o horário fixo de onde ele veio.
+export async function makePermanent(ev, slot) {
+  const cut = ev.slot_date || ev.orig_date || ev.on_date;           // dia da grade original
+  await endSlot(slot, cut);                                          // apaga o antigo dali pra frente (só os intactos)
+  must(await supabase.from('agenda_events').delete().eq('id', ev.id).eq('status', 'agendado').select('id')); // se ele foi movido, a grade nova recria
+  return must(await supabase.from('agenda_slots').insert({
+    client_id: slot.client_id, kind: slot.kind, title: slot.title, weekday: dowOf(ev.on_date), start_time: hm(ev.start_time),
+    duration_min: ev.duration_min || slot.duration_min, valid_from: ev.on_date, valid_until: slot.valid_until ?? null, note: slot.note,
   }).select('*').single());
 }
 export const todayIso = () => toIso(new Date());

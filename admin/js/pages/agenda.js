@@ -34,7 +34,18 @@ export async function renderAgenda(main) {
   }
   const paint = () => { const y = window.scrollY; main.innerHTML = pageHtml(ui, nameOf); window.scrollTo(0, y); };
   const refresh = async () => { if (await load()) paint(); };
-  const toast = (t) => { const el = main.querySelector('#ag-toast'); if (!el) return; el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2600); };
+  let toastTimer = null;
+  const toast = (t, action) => {
+    const el = main.querySelector('#ag-toast'); if (!el) return;
+    el.textContent = t; el.classList.remove('actionable');
+    if (action) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ag-toast-btn'; b.textContent = action.label;
+      b.addEventListener('click', () => { el.classList.remove('show', 'actionable'); action.fn(); });
+      el.append(' ', b); el.classList.add('actionable');
+    }
+    el.classList.add('show'); clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show', 'actionable'), action ? 9000 : 2600);
+  };
 
   if (!(await load())) return;
   paint();
@@ -165,18 +176,27 @@ export async function renderAgenda(main) {
   // ----- mover só esta ocorrência -----
   function openMove(ev) {
     openModal(`<div class="pc-sum-title">Mover ${esc(ev.client_id ? nameOf(ev.client_id) : ev.title || '')}</div>
-      <div class="admin-row-sub">Hoje: ${A.fmtDay(ev.on_date)} às ${A.hm(ev.start_time)}. Só esta ocorrência muda; o horário fixo continua igual.</div>
+      <div class="admin-row-sub">Hoje: ${A.fmtDay(ev.on_date)} às ${A.hm(ev.start_time)}. ${A.canFix(ev) ? 'Escolha abaixo se vale só neste dia ou se vira o novo horário fixo.' : 'Só esta ocorrência muda; o horário fixo continua igual.'}</div>
       <div class="ag-row3"><label>Novo dia<input type="date" id="m-date" value="${ev.on_date}"></label><label>Nova hora<input type="time" id="m-time" value="${A.hm(ev.start_time)}"></label></div>
+      ${A.canFix(ev) ? `<div class="ag-scope"><label class="pc-radio"><input type="radio" name="m-scope" value="once" checked><span><b>Só neste dia</b><small>Semana que vem volta ao horário de sempre</small></span></label><label class="pc-radio"><input type="radio" name="m-scope" value="forever"><span><b>Definitivo</b><small>Vale todas as semanas daqui pra frente</small></span></label></div>` : ''}
       <div class="admin-msg" id="m-msg"></div>
       <div class="pc-modal-actions"><button class="admin-btn" data-close>Cancelar</button><button class="admin-btn primary" id="m-save">Mover</button></div>`,
     (m, close) => m.querySelector('#m-save').addEventListener('click', async () => {
       const date = m.querySelector('#m-date').value, time = m.querySelector('#m-time').value;
       if (!date || !time) { m.querySelector('#m-msg').textContent = 'Informe o novo dia e hora.'; m.querySelector('#m-msg').classList.add('error'); return; }
+      const forever = m.querySelector('input[name="m-scope"]:checked')?.value === 'forever';
       try {
         if (ev.kind !== 'lembrete') {
           const day = await D.loadRange(date, date);
-          const clash = A.conflictsWith({ ...ev, on_date: date, start_time: time }, day);
+          // no definitivo, o choque com outro horário fixo é perguntado depois (uma vez só); aqui só os avulsos
+          const clash = A.conflictsWith({ ...ev, on_date: date, start_time: time }, day).filter(e => !forever || !e.slot_id);
           if (clash.length && !confirm(`Conflita com: ${clash.map(e => `${A.hm(e.start_time)} ${e.client_id ? nameOf(e.client_id) : e.title}`).join(', ')}. Mover mesmo assim?`)) return;
+        }
+        if (forever) {
+          if (date === ev.on_date && time === A.hm(ev.start_time)) { m.querySelector('#m-msg').textContent = 'O dia e a hora são os mesmos de hoje.'; m.querySelector('#m-msg').classList.add('error'); return; }
+          close(); ui.date = date;
+          await fixPermanently([{ ...ev, on_date: date, start_time: time }]);
+          return;
         }
         await D.moveEvent(ev, date, time);
         close(); ui.date = date; await refresh(); toast('Movido.');
@@ -244,18 +264,59 @@ export async function renderAgenda(main) {
     });
   }
 
+  // ----- tornar definitivo (o horário fixo passa a ser o lugar novo) -----
+  // evs: atendimentos já no lugar novo (um, ou dois quando foi uma troca)
+  async function fixPermanently(evs) {
+    const pairs = evs.map(e => ({ e, slot: ui.slots.find(s => s.id === e.slot_id) }));
+    if (pairs.some(p => !p.slot)) { alert('Não encontrei o horário fixo deste atendimento. Atualize a página e tente de novo.'); return false; }
+    const ignore = pairs.map(p => p.slot.id), clashes = [];
+    for (const { e, slot } of pairs) {
+      clashes.push(...A.slotClashes(ui.slots, { weekday: A.dowOf(e.on_date), start_time: A.hm(e.start_time), duration_min: e.duration_min || slot.duration_min, valid_from: e.on_date, valid_until: slot.valid_until }, ignore));
+    }
+    if (clashes.length && !confirm(`Esse horário fixo já é de: ${[...new Set(clashes.map(c => `${slotName(c, nameOf)} (${A.slotLabel(c)})`))].join(', ')}. Mudar mesmo assim?`)) return false;
+    try {
+      for (const { e, slot } of pairs) await D.makePermanent(e, slot);
+      await refresh();
+      const first = evs[0];
+      toast(evs.length === 1
+        ? `${nameOf(first.client_id).split(' ')[0]} agora é toda ${A.DOW_LONG[A.dowOf(first.on_date)].toLowerCase()} às ${A.hm(first.start_time)}.`
+        : 'Horários trocados definitivamente.');
+      if (evs.length === 1) {
+        const fresh = ui.events.find(x => x.client_id === first.client_id && x.on_date === first.on_date && A.hm(x.start_time) === A.hm(first.start_time)) || { ...first, orig_date: null };
+        offerWhatsApp(fresh, 'novo-fixo', 'Horário fixo alterado');
+      }
+      return true;
+    } catch (e) { console.error(e); alert('Erro ao tornar definitivo: ' + (e.message || e)); return false; }
+  }
+  function openFix(ev) {
+    const slot = ui.slots.find(s => s.id === ev.slot_id);
+    openModal(`<div class="pc-sum-title">Tornar definitivo</div>
+      <div class="admin-row-sub">${esc(nameOf(ev.client_id))} passa a treinar <b>toda ${A.DOW_LONG[A.dowOf(ev.on_date)].toLowerCase()} às ${A.hm(ev.start_time)}</b>, a partir de ${A.fmtDay(ev.on_date)}.${slot ? ` O horário fixo antigo (${A.slotLabel(slot)}) deixa de valer a partir de ${A.fmtDay(ev.slot_date || ev.orig_date || ev.on_date)}.` : ''} Os treinos anteriores ficam como estão.</div>
+      <div class="pc-modal-actions"><button class="admin-btn" data-close>Cancelar</button><button class="admin-btn primary" id="fx-ok">Tornar definitivo</button></div>`,
+    (m, close) => m.querySelector('#fx-ok').addEventListener('click', async () => { close(); await fixPermanently([ev]); }));
+  }
+
   // ----- trocar de lugar (arrastar ou ↑↓) -----
   async function doSwap(a, b) {
     const clash = A.swapConflicts(a, b, ui.events);
     if (clash.length && !confirm(`Depois da troca bate com: ${clash.map(e => `${A.hm(e.start_time)} ${titleOf(e, nameOf)}`).join(', ')}. Trocar mesmo assim?`)) return;
-    try { await D.swapEvents(a, b); await refresh(); toast(`${nameOf(a.client_id)} ↔ ${nameOf(b.client_id)}: horários trocados.`); }
+    try {
+      await D.swapEvents(a, b); await refresh();
+      const a2 = ui.events.find(x => x.id === a.id), b2 = ui.events.find(x => x.id === b.id);
+      const fixable = A.canFix(a) && A.canFix(b) && a2 && b2 && a.slot_id !== b.slot_id;
+      toast(`${nameOf(a.client_id)} ↔ ${nameOf(b.client_id)}: horários trocados.`, fixable ? { label: 'Tornar definitivo', fn: () => fixPermanently([a2, b2]) } : null);
+    }
     catch (e) { console.error(e); alert('Erro ao trocar: ' + (e.message || e)); }
   }
   async function doMoveToDay(ev, date, time = A.hm(ev.start_time)) {
     if (date === ev.on_date && time === A.hm(ev.start_time)) return;
     const clash = A.conflictsWith({ ...ev, on_date: date, start_time: time }, ui.events);
     if (clash.length && !confirm(`Conflita com: ${clash.map(e => `${A.hm(e.start_time)} ${titleOf(e, nameOf)}`).join(', ')}. Mover mesmo assim?`)) return;
-    try { await D.moveEvent(ev, date, time); await refresh(); toast(`${nameOf(ev.client_id)} movido pra ${A.fmtDay(date)} às ${time}.`); }
+    try {
+      await D.moveEvent(ev, date, time); await refresh();
+      const moved = ui.events.find(x => x.id === ev.id);
+      toast(`${nameOf(ev.client_id)} movido pra ${A.fmtDay(date)} às ${time}.`, A.canFix(ev) && moved ? { label: 'Tornar definitivo', fn: () => fixPermanently([moved]) } : null);
+    }
     catch (e) { console.error(e); alert('Erro ao mover: ' + (e.message || e)); }
   }
 
@@ -329,6 +390,7 @@ export async function renderAgenda(main) {
       else if (act === 'undo') { await D.setStatus(e.id, 'agendado'); await refresh(); toast('Voltou pra agendado.'); }
       else if (['faltou', 'desmarcou', 'cancelado'].includes(act)) openAbsence(e, act);
       else if (act === 'move') openMove(e);
+      else if (act === 'fix') openFix(e);
       else if (act === 'trip') openTrip(e);
       else if (act === 'up' || act === 'down') {
         const nb = A.neighbor(ui.events.filter(x => x.on_date === e.on_date), e, act === 'up' ? -1 : 1);
@@ -407,6 +469,7 @@ export async function renderAgenda(main) {
     const items = [];
     if (attend && isClient) items.push(b('week', '✈ Avisou que não vem esta semana', 'primary'));
     if (attend) items.push(b('done', '✓ Veio', ''), b('faltou', 'Faltou'), b('desmarcou', 'Desmarcou só este dia'), b('move', 'Mover'));
+    if (A.canFix(ev) && ev.orig_date) items.push(b('fix', '📌 Tornar definitivo (horário novo toda semana)', 'primary'));
     if (!attend && ev.status !== 'agendado') {
       if (isClient && !ui.vagasMissing && A.ABSENCES.includes(ev.status)) items.push(b('vago1', '🟢 Deixar este horário vago neste dia', 'primary'));
       items.push(b('undo', 'Desfazer'));
@@ -624,6 +687,7 @@ function cardHtml(ev, ui, nameOf, today) {
     if (attend && isClient) actions.push(btn('trip', '✈ Viaja'));
     if (ev.kind === 'lembrete') actions.push(btn('done', '✓ Feito', 'ok'));
     actions.push(btn('move', 'Mover'));
+    if (A.canFix(ev) && ev.orig_date) actions.push(btn('fix', '📌 Tornar definitivo', 'ok'));
     if (ev.slot_id && ev.kind === 'treino') actions.push(btn('cancel-one', 'Sem treino neste dia'));
     if (ev.slot_id && ev.kind === 'bloqueio') actions.push(btn('cancel-one', 'Liberar este dia'));
   } else {
