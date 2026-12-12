@@ -672,3 +672,29 @@
 .ag-scope .pc-radio { align-items: flex-start; line-height: 1.35; }
 .ag-scope .pc-radio input { margin-top: 3px; }
 .ag-scope .pc-radio small { display: block; }
+
+/* teste funcional */
+.ft-test { display: flex; flex-direction: column; gap: 8px; }
+.ft-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ft-how summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.ft-crit { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--text); display: flex; flex-direction: column; gap: 4px; }
+.ft-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ft-side { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+.ft-seg { display: flex; gap: 6px; }
+.ft-opt { flex: 1; margin: 0; cursor: pointer; }
+.ft-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.ft-opt span { display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 10px; background: var(--black3); border: 1px solid var(--border2); font: 800 20px 'Barlow Condensed', sans-serif; color: var(--muted); }
+.ft-opt input:checked + span { background: rgba(0,184,148,.16); border-color: var(--green); color: var(--green); }
+.ft-opt input:focus-visible + span { outline: 2px solid var(--green); outline-offset: 2px; }
+.ft-pain small { color: var(--muted); font-weight: 400; }
+.ft-actions { margin: 12px 0 4px; }
+.ft-alert { margin-top: 8px; padding: 8px 10px; border-radius: 10px; font-size: 13px; line-height: 1.4; background: rgba(240,165,0,.1); border: 1px solid rgba(240,165,0,.4); }
+.ft-alert.dor { background: rgba(255,92,92,.1); border-color: rgba(255,92,92,.6); }
+.ft-prio { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
+.ft-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 8px; }
+.ft-cols ul, .ft-block { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; display: flex; flex-direction: column; gap: 6px; }
+.ft-block { list-style: none; padding-left: 0; }
+.ft-sub { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.ft-hist { border-top: 1px solid var(--border); padding: 10px 0; }
+.ft-hist summary { cursor: pointer; display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+@media (max-width: 640px) { .ft-cols { grid-template-columns: 1fr; } }

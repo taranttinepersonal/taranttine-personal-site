@@ -7,6 +7,7 @@ import {
 import { fetchEntries, saveEntry, uploadPhoto, MEASUREMENT_FIELDS } from '../../../app/js/lib/progress.js';
 import { buildRadarChart } from '../../../app/js/lib/chart.js';
 import { detectLandmarks, computeMetrics, drawAnnotated, describeMetrics, suggestChecklist } from '../../../app/js/lib/posture.js';
+import { mountFunctionalTab } from './functionalTab.js';
 
 const TECNICA_EXERCICIOS = [
   { key: 'supino', label: 'Supino (empurrar)' },
@@ -103,6 +104,7 @@ export async function renderAssessment(main, clientId) {
       <button class="tab-btn" data-tab="postural">Avaliação Postural</button>
       <button class="tab-btn" data-tab="bioimpedancia">Bioimpedância</button>
       <button class="tab-btn" data-tab="nivel">Nível de Treinamento</button>
+      <button class="tab-btn" data-tab="funcional">Teste Funcional</button>
     </div>
 
     <div class="tab-content active" id="tab-anamnese">
@@ -453,6 +455,8 @@ export async function renderAssessment(main, clientId) {
         </div>
       ` : `<div class="admin-empty">Nenhuma avaliação de nível registrada ainda.</div>`}
     </div>
+
+    <div class="tab-content" id="tab-funcional"></div>
   `;
 
   // tabs
@@ -463,6 +467,14 @@ export async function renderAssessment(main, clientId) {
       btn.classList.add('active');
       document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
     });
+  });
+
+  // teste funcional (carrega só quando a aba é aberta; se a migração 0049 faltar, só ela avisa)
+  let functionalMounted = false;
+  main.querySelector('[data-tab="funcional"]').addEventListener('click', () => {
+    if (functionalMounted) return;
+    functionalMounted = true;
+    mountFunctionalTab(document.getElementById('tab-funcional'), { clientId, clientName: profile?.full_name });
   });
 
   // dobras — live preview
