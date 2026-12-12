@@ -47,8 +47,7 @@ export function asymmetry(test, r) {
 
 export const BANDS = {
   dor: { label: 'Dor em algum teste: encaminhar antes de corrigir', cls: 'down' },
-  alta: { label: 'Prioridade alta: corrigir antes de aumentar a carga', cls: 'down' },
-  atencao: { label: 'Atenção: ajustes pontuais', cls: 'warn' },
+  atencao: { label: 'Atenção: revise os padrões com nota baixa', cls: 'warn' },
   bom: { label: 'Bom padrão de movimento', cls: 'up' },
   parcial: { label: 'Avaliação incompleta', cls: 'muted' },
 };
@@ -63,10 +62,11 @@ export function summarize(results = {}) {
   const done = TESTS.filter(t => scores[t.key] != null).length;
   const complete = done === TESTS.length;
   const total = complete ? TESTS.reduce((s, t) => s + scores[t.key], 0) : null;
-  // faixas práticas (a de ≤14 vem de estudo com atletas, evidência mista; serve só pra priorizar)
-  // um padrão com nota 1 (não completa o movimento) já pede atenção, mesmo com o total alto
+  // Faixas: até 14 = atenção, 15 ou mais = bom padrão. O FMS aponta o que treinar; sozinho NÃO prevê lesão
+  // (Moran et al., 2017), então a faixa serve para priorizar, não para prever. Um padrão com nota 1
+  // (não completa o movimento) pede atenção mesmo com o total alto.
   const hasOne = TESTS.some(t => scores[t.key] === 1);
-  const band = pains.length ? 'dor' : !complete ? 'parcial' : total <= 14 ? 'alta' : (total <= 17 || hasOne) ? 'atencao' : 'bom';
+  const band = pains.length ? 'dor' : !complete ? 'parcial' : (total <= 14 || hasOne) ? 'atencao' : 'bom';
   return { scores, asym, pains, done, complete, total, band };
 }
 
@@ -131,4 +131,14 @@ export function buildPlan(results = {}) {
   const uniq = (list, n) => { const seen = new Set(), out = []; for (const e of list) { if (!seen.has(e.id)) { seen.add(e.id); out.push(e); } if (out.length >= n) break; } return out; };
   const block = [...uniq(priorities.flatMap(p => p.mob), BLOCK_MAX.mob).map(e => ({ ...e, kind: 'mob' })), ...uniq(priorities.flatMap(p => p.cor), BLOCK_MAX.cor).map(e => ({ ...e, kind: 'cor' }))];
   return { summary: s, alerts, priorities, block };
+}
+
+// Compara duas avaliações (a anterior e a atual): por teste, a nota anterior e se subiu, caiu ou ficou igual.
+export function compare(prev, cur) {
+  const tests = {};
+  for (const t of TESTS) {
+    const a = prev.scores[t.key], b = cur.scores[t.key];
+    tests[t.key] = { prev: a, cur: b, delta: a != null && b != null ? b - a : null };
+  }
+  return { tests, totalDelta: prev.total != null && cur.total != null ? cur.total - prev.total : null };
 }

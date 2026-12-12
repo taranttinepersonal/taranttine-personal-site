@@ -35,11 +35,22 @@ export async function mountFunctionalTab(root, { clientId, clientName }) {
 
   root.innerHTML = `
     <div class="admin-card admin-form">
-      <div class="admin-msg" style="background:var(--black3);color:var(--muted);">Triagem de movimento em 7 padrões, nota de 0 a 3 (3 = correto · 2 = com compensação · 1 = não completa · 0 = dor). Nos testes dos dois lados vale o <b>pior lado</b>. Serve para decidir <b>o que corrigir primeiro</b>; não é diagnóstico. Dor = encaminhar.</div>
+      <div class="admin-msg" style="background:var(--black3);color:var(--muted);">Triagem de movimento em 7 padrões, nota de 0 a 3 (3 = correto · 2 = com compensação · 1 = não completa · 0 = dor). Até 3 tentativas por teste: vale a melhor. Nos testes dos dois lados vale o <b>pior lado</b>. Serve para decidir <b>o que treinar primeiro</b>: sozinho, o resultado <b>não prevê lesão</b> (Moran et al., 2017) e não é diagnóstico. Dor = encaminhar.</div>
+      <details class="ft-how"><summary>Antes de testar: 6 cuidados</summary>
+        <ul class="ft-crit">
+          <li>Pergunte sobre dor, inchaço e liberação médica antes. Com dor, o resultado não vale como medida.</li>
+          <li>Aqueça sempre do mesmo jeito: o aquecimento faz parte do teste.</li>
+          <li>Demonstre cada teste e deixe 1 ou 2 tentativas de treino antes de pontuar.</li>
+          <li>Use sempre o mesmo comando e o mesmo incentivo, e não corrija a técnica durante o teste. Sugestão: "Faça como demonstrei, no seu ritmo, e me avise se sentir dor."</li>
+          <li>Anote o contexto no campo abaixo (sono, carga da semana, horário). Um resultado pior depois de uma semana pesada não é o mesmo que num aluno descansado.</li>
+          <li>Pare se a dor aumentar, se a técnica se perder ou se o aluno demonstrar medo.</li>
+        </ul></details>
       <div class="field-row"><div><label>Data da avaliação</label><input type="date" id="ft-date" value="${state.date}"></div><div></div></div>
     </div>
     ${FT.TESTS.map(testCard).join('')}
     <div class="admin-card admin-form">
+      <label>Contexto da avaliação</label>
+      <input id="ft-ctx" placeholder="Ex.: dormiu 5h, semana pesada de treino, teste às 7h">
       <label>Observação geral</label>
       <textarea id="ft-note" rows="2" placeholder="Compensações vistas, dor, queixa do aluno..."></textarea>
     </div>
@@ -61,13 +72,27 @@ export async function mountFunctionalTab(root, { clientId, clientName }) {
     if (ids.length) { try { Object.assign(state.names, await D.loadExerciseNames(ids)); } catch (e) { console.error(e); } }
   }
   const exLine = (e) => `<li><b>${esc(nameOf(e.id))}</b> · ${e.sets}×${esc(e.reps)}${e.tip ? `<div class="admin-row-sub">${esc(e.tip)}${e.weak ? ` <b>Lado ${e.weak} mais fraco: comece por ele e faça +1 série.</b>` : ''}</div>` : ''}</li>`;
+  // avaliação salva mais recente, anterior à data que está na tela (pra mostrar a evolução)
+  function previous() {
+    const date = (q('#ft-date')?.value) || state.date;
+    const h = history.find(x => x.recorded_at < date);
+    return h ? { date: h.recorded_at, summary: FT.summarize(h.results) } : null;
+  }
+  const arrow = (d) => (d > 0 ? '↑' : d < 0 ? '↓' : '=');
   function planHtml(plan) {
     const { summary: s } = plan;
     const band = FT.BANDS[s.band];
-    const chips = FT.TESTS.map(t => { const n = s.scores[t.key]; return `<span class="pc-badge ${n == null ? 'muted' : n === 3 ? 'up' : n === 0 ? 'down' : n === 1 ? 'down' : 'warn'}">${esc(t.label)}: ${n ?? '—'}</span>`; }).join('');
+    const prev = previous(), cmp = prev ? FT.compare(prev.summary, s) : null;
+    const chips = FT.TESTS.map(t => {
+      const n = s.scores[t.key], c = cmp?.tests[t.key];
+      const evo = c && c.delta != null && c.delta !== 0 ? ` (era ${c.prev} ${arrow(c.delta)})` : '';
+      return `<span class="pc-badge ${n == null ? 'muted' : n === 3 ? 'up' : n === 0 ? 'down' : n === 1 ? 'down' : 'warn'}">${esc(t.label)}: ${n ?? '—'}${evo}</span>`;
+    }).join('');
+    const evoLine = cmp && cmp.totalDelta != null ? `<div class="admin-row-sub">Desde ${fmtDate(prev.date)}: ${prev.summary.total} → ${s.total} ${arrow(cmp.totalDelta)}${cmp.totalDelta > 0 ? ' (melhorou)' : cmp.totalDelta < 0 ? ' (piorou)' : ' (igual)'}</div>` : (prev ? `<div class="admin-row-sub">Avaliação anterior: ${fmtDate(prev.date)}${prev.summary.total != null ? ` (${prev.summary.total}/${FT.MAX_TOTAL})` : ''}. Complete os 7 testes para comparar o total.</div>` : '');
     return `<div class="admin-card">
       <div class="fn-row"><div class="admin-row-name">Resultado</div><div class="fn-value">${s.total ?? '—'}<small> / ${FT.MAX_TOTAL}</small></div></div>
       <div class="ag-badges"><span class="pc-badge ${band.cls}">${esc(band.label)}</span>${s.complete ? '' : `<span class="pc-badge muted">${s.done} de ${FT.TESTS.length} testes</span>`}</div>
+      ${evoLine}
       <div class="ag-badges" style="margin-top:8px;">${chips}</div>
       ${plan.alerts.map(a => `<div class="ft-alert ${a.type}">${a.type === 'dor' ? '⚠️' : '↔'} ${esc(a.text)}</div>`).join('')}
     </div>
@@ -77,6 +102,7 @@ export async function mountFunctionalTab(root, { clientId, clientName }) {
         <div class="ft-cols"><div><div class="ft-sub">Mobilidade</div><ul>${p.mob.map(exLine).join('')}</ul></div><div><div class="ft-sub">Corretivos</div><ul>${p.cor.map(exLine).join('')}</ul></div></div></div>`).join('')}
     </div>
     <div class="admin-card"><div class="admin-row-name">Bloco para a ficha (5-8 min no início do treino)</div>
+      <div class="admin-row-sub">Reavalie depois de um bloco de trabalho (4 a 6 semanas) para ver se as notas subiram. Nota 3 nos dois lados: mantenha o treino e reteste só quando precisar.</div>
       <ul class="ft-block">${plan.block.map(e => `<li><span class="pc-badge ${e.kind === 'mob' ? 'phase' : 'up'}">${e.kind === 'mob' ? 'mobilidade' : 'corretivo'}</span> ${esc(nameOf(e.id))} · ${e.sets}×${esc(e.reps)}</li>`).join('')}</ul></div>` : (s.complete && !s.pains.length ? '<div class="admin-empty">Todos os padrões com nota 3: não precisa de corretivo. Mantenha a rotina de aquecimento.</div>' : '')}`;
   }
 
@@ -99,6 +125,7 @@ export async function mountFunctionalTab(root, { clientId, clientName }) {
       const r = state.results[seg.dataset.key] ||= {}; r[seg.dataset.side] = Number(e.target.value);
     } else if (pain) { const r = state.results[pain.dataset.pain] ||= {}; r.pain = pain.checked; }
     else if (e.target.id === 'ft-date') state.date = e.target.value;
+    else if (e.target.id === 'ft-ctx') return;
     else return;
     refresh();
   });
@@ -109,7 +136,7 @@ export async function mountFunctionalTab(root, { clientId, clientName }) {
     if (!s.complete && !confirm(`Só ${s.done} de ${FT.TESTS.length} testes preenchidos. Salvar assim mesmo? O total só aparece quando os 7 estiverem feitos.`)) return;
     btn.disabled = true;
     try {
-      await D.saveAssessment({ clientId, recordedAt: q('#ft-date').value || today(), results: state.results, total: s.total, note: q('#ft-note').value.trim() });
+      await D.saveAssessment({ clientId, recordedAt: q('#ft-date').value || today(), results: { ...state.results, ...(q('#ft-ctx').value.trim() ? { _contexto: q('#ft-ctx').value.trim() } : {}) }, total: s.total, note: q('#ft-note').value.trim() });
       msg('✅ Avaliação salva.');
       history = await D.loadHistory(clientId); renderHistory();
     } catch (e) { console.error(e); msg('Erro ao salvar: ' + (e.message || e), true); }
@@ -135,6 +162,7 @@ export async function mountFunctionalTab(root, { clientId, clientName }) {
       const s = FT.summarize(h.results), band = FT.BANDS[s.band];
       return `<details class="ft-hist" data-hist="${h.id}"><summary><span><b>${fmtDate(h.recorded_at)}</b> · ${s.total != null ? `${s.total}/${FT.MAX_TOTAL}` : `${s.done} de ${FT.TESTS.length} testes`}</span><span class="pc-badge ${band.cls}">${esc(band.label)}</span></summary>
         <div class="ag-badges">${FT.TESTS.map(t => `<span class="pc-badge ${s.scores[t.key] == null ? 'muted' : s.scores[t.key] === 3 ? 'up' : s.scores[t.key] <= 1 ? 'down' : 'warn'}">${esc(t.label)}: ${s.scores[t.key] ?? '—'}</span>`).join('')}</div>
+        ${h.results?._contexto ? `<div class="admin-row-sub">🕒 Contexto: ${esc(h.results._contexto)}</div>` : ''}
         ${h.general_note ? `<div class="admin-row-sub">💬 ${esc(h.general_note)}</div>` : ''}
         <div class="ag-actions"><button class="ag-btn" data-load="${h.id}">Abrir plano de correção</button><button class="ag-btn" data-del="${h.id}">Excluir</button></div></details>`;
     }).join('')}</div>`;
@@ -144,6 +172,7 @@ export async function mountFunctionalTab(root, { clientId, clientName }) {
     if (ld) {
       const h = history.find(x => x.id === ld.dataset.load); if (!h) return;
       state.results = JSON.parse(JSON.stringify(h.results)); state.date = h.recorded_at;
+      q('#ft-ctx').value = h.results._contexto || ''; q('#ft-note').value = h.general_note || ''; delete state.results._contexto;
       mountFill(); window.scrollTo({ top: root.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' });
     } else if (del && confirm('Excluir esta avaliação? Não dá pra desfazer.')) {
       try { await D.deleteAssessment(del.dataset.del); history = history.filter(x => x.id !== del.dataset.del); renderHistory(); msg('Avaliação excluída.'); }
