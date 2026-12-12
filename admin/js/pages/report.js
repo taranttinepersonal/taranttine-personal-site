@@ -9,6 +9,8 @@ import { fetchTarget } from '../../../app/js/lib/nutrition.js';
 import { fetchDailyHistory, summarizeHistory } from '../../../app/js/lib/nutritionHistory.js';
 import { QUESTIONS as CK_QUESTIONS, fetchCheckins } from '../../../app/js/lib/checkin.js';
 import { comparability } from '../../../app/js/lib/assessmentPrep.js';
+import { buildPlan } from '../../../app/js/lib/functionalTest.js';
+import { buildFunctionalReport } from '../../../app/js/lib/functionalReport.js';
 
 const BIOIMPEDANCE_FIELDS = [
   { key: 'peso', label: 'Peso', unit: 'kg' },
@@ -77,6 +79,20 @@ export async function renderReport(main, clientId) {
     supabase.from('nutrition_plans').select('plan, created_at').eq('client_id', clientId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ]);
   const labRows = await fetchLabs(clientId).catch(() => null) || [];
+
+  // Teste funcional: busca à parte e tolerante (se a migração 0049 não rodou, a seção só não aparece)
+  const { data: functionalRows } = await supabase.from('functional_assessments').select('*')
+    .eq('client_id', clientId).order('recorded_at', { ascending: false }).order('created_at', { ascending: false }).limit(2);
+  const functionalCurrent = functionalRows?.[0] || null;
+  let functionalNames = {};
+  if (functionalCurrent) {
+    const ids = [...new Set(buildPlan(functionalCurrent.results).block.map(e => e.id))];
+    if (ids.length) {
+      const { data: exRows } = await supabase.from('exercises').select('id, name').in('id', ids);
+      functionalNames = Object.fromEntries((exRows || []).map(r => [r.id, r.name]));
+    }
+  }
+  const functionalHtml = buildFunctionalReport({ current: functionalCurrent, previous: functionalRows?.[1] || null, names: functionalNames, esc: escapeHtml, fmtDate: formatDate });
 
   const photosWithUrls = await Promise.all((photos || []).map(async (p) => {
     const { data: signed } = await supabase.storage.from('progress-photos').createSignedUrl(p.storage_path, 3600);
@@ -307,6 +323,8 @@ export async function renderReport(main, clientId) {
         ${renderMultiTrendChart([{ label: 'Score', color: CHART_COLORS[4], points: levelScoreSeries }], '', 'Evolução — Nível de Treinamento')}
         ${levelCurrent.general_note ? `<p class="report-postural-general">${escapeHtml(levelCurrent.general_note)}</p>` : ''}
       ` : ''}
+
+      ${functionalHtml}
 
       <div class="report-footer">Taranttine Personal · taranttinepersonal.netlify.app</div>
     </div>
@@ -578,7 +596,7 @@ function collectSafeBreakpoints(root) {
   const rootTop = root.getBoundingClientRect().top;
   const selector = [
     '.report-header', '.report-client-row', '.report-section-title',
-    '.report-bar-item', '.report-photo', '.postural-grid-photo',
+    '.report-bar-item', '.report-photo', '.postural-grid-photo', '.ft-r-summary', '.ft-r-card', '.ft-r-alert', '.ft-r-prio', '.ft-r-table tr', '.ft-r-foot',
     '.report-chart', '.report-postural-row', '.report-postural-general',
     '.report-postural-date', '.report-footer',
   ].join(', ');

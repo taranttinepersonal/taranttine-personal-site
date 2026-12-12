@@ -6,7 +6,7 @@
 export const TESTS = [
   { key: 'agachamento', label: 'Agachamento profundo', bilateral: false,
     how: 'Bastão sobre a cabeça, braços esticados, pés na largura dos ombros. Agacha o máximo que conseguir (até 3 tentativas). Se não passar, repete com um calço de 2-3 cm sob os calcanhares.',
-    crit: { 3: 'Tronco paralelo às canelas, coxa abaixo da horizontal, joelhos alinhados aos pés e bastão sobre os pés.', 2: 'O mesmo, mas só com o calço sob os calcanhares.', 1: 'Mesmo com o calço: tronco e canelas não paralelos, coxa não passa da horizontal, joelhos saem do alinhamento ou a lombar arredonda.' } },
+    crit: { 3: 'Tronco paralelo às canelas, coxa abaixo da horizontal, joelhos alinhados aos pés e bastão sobre os pés.', 2: 'Faz o agachamento correto, mas só com um calço sob os calcanhares.', 1: 'Mesmo com o calço: tronco e canelas não paralelos, coxa não passa da horizontal, joelhos saem do alinhamento ou a lombar arredonda.' } },
   { key: 'barreira', label: 'Passo sobre a barreira', bilateral: true,
     how: 'Bastão nos ombros, barreira na altura da tuberosidade da tíbia. Passa uma perna por cima, toca o calcanhar no chão do outro lado e volta, sem perder o alinhamento. Testa os dois lados.',
     crit: { 3: 'Quadril, joelho e tornozelo alinhados, lombar quieta e bastão paralelo à barreira.', 2: 'Perde o alinhamento, mexe a lombar ou o bastão não fica paralelo.', 1: 'Encosta o pé na barreira ou perde o equilíbrio.' } },
