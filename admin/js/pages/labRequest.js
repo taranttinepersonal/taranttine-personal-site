@@ -4,6 +4,7 @@ import { LAB_GROUPS, LABS } from '../../../app/js/lib/labs.js';
 // marca e/ou manda pelo WhatsApp com o preparo.
 const PANELS = {
   padrao: ['glicemia', 'hba1c', 'insulina', 'ct', 'ldl', 'hdl', 'tg', 'tgo', 'tgp', 'ggt', 'creatinina', 'ureia', 'acido_urico', 'hemoglobina', 'ferritina', 'ferro', 'b12', 'vitd', 'tsh', 't4l', 'pcr'],
+  base_animal: ['glicemia', 'hba1c', 'insulina', 'ct', 'ldl', 'hdl', 'tg', 'apob', 'tgo', 'tgp', 'ggt', 'creatinina', 'ureia', 'acido_urico', 'hemoglobina', 'ferritina', 'ferro', 'b12', 'vitd', 'tsh', 't4l', 'pcr'],
   basico: ['glicemia', 'hba1c', 'ct', 'ldl', 'hdl', 'tg', 'tgp', 'creatinina', 'hemoglobina', 'ferritina', 'vitd', 'tsh'],
 };
 const REQ_NAME = { hemoglobina: 'Hemograma completo', ct: 'Perfil lipídico (colesterol total e frações, triglicerídeos)', ldl: null, hdl: null, tg: null };
@@ -36,6 +37,7 @@ export function mountLabRequest(el, { nome, phone }) {
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
         <button class="admin-btn" data-panel="padrao">Painel completo</button>
         <button class="admin-btn" data-panel="basico">Painel básico</button>
+        <button class="admin-btn" data-panel="base_animal">Painel base animal (com ApoB)</button>
         <button class="admin-btn" data-panel="nenhum">Limpar</button>
       </div>
       ${LAB_GROUPS.map(([g, gname]) => `<div class="admin-row-sub" style="margin:8px 0 4px;text-transform:uppercase;letter-spacing:.06em;">${gname}</div>

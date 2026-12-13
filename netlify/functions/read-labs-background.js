@@ -7,7 +7,7 @@ const CONSENT_VERSION = '2026-10b'; // igual a app/js/lib/consent.js
 
 const CODES = {
   glicemia: 'Glicemia de jejum (mg/dL)', hba1c: 'Hemoglobina glicada (%)', insulina: 'Insulina de jejum (µUI/mL)',
-  ct: 'Colesterol total (mg/dL)', ldl: 'LDL (mg/dL)', hdl: 'HDL (mg/dL)', tg: 'Triglicerídeos (mg/dL)',
+  ct: 'Colesterol total (mg/dL)', ldl: 'LDL (mg/dL)', hdl: 'HDL (mg/dL)', tg: 'Triglicerídeos (mg/dL)', apob: 'Apolipoproteína B / ApoB (mg/dL)',
   tgo: 'TGO/AST (U/L)', tgp: 'TGP/ALT (U/L)', ggt: 'Gama-GT (U/L)', creatinina: 'Creatinina (mg/dL)', ureia: 'Ureia (mg/dL)',
   acido_urico: 'Ácido úrico (mg/dL)', hemoglobina: 'Hemoglobina (g/dL)', ferritina: 'Ferritina (ng/mL)', ferro: 'Ferro sérico (µg/dL)',
   b12: 'Vitamina B12 (pg/mL)', vitd: 'Vitamina D 25-OH (ng/mL)', tsh: 'TSH (µUI/mL)', t4l: 'T4 livre (ng/dL)', pcr: 'Proteína C reativa (mg/L)',
