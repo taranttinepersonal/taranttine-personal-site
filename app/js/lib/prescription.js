@@ -34,7 +34,8 @@ export const FRIENDLY = {
   557: 'Amendoim',
   344: 'Contra-filé grelhado', 346: 'Contra-filé magro grelhado', 381: 'Picanha grelhada', 326: 'Carne moída (acém) cozida',
   370: 'Miolo de alcatra grelhado', 413: 'Sobrecoxa de frango assada', 398: 'Coxa de frango cozida', 432: 'Lombo de porco assado',
-  317: 'Salmão grelhado', 318: 'Sardinha assada', 356: 'Fígado bovino grelhado', 262: 'Manteiga sem sal', 463: 'Queijo mozarela', 469: 'Ricota', 561: 'Feijão carioca cozido', 567: 'Feijão preto cozido', 589: 'Castanha-do-pará', 594: 'Linhaça',
+  317: 'Salmão grelhado', 318: 'Sardinha assada', 356: 'Fígado bovino grelhado', 262: 'Manteiga sem sal', 347: 'Costela bovina assada', 353: 'Cupim assado', 361: 'Fraldinha com gordura cozida',
+  342: 'Contra-filé de costela grelhado', 411: 'Sobrecoxa com pele assada', 430: 'Costela de porco assada', 490: 'Ovo frito', 463: 'Queijo mozarela', 469: 'Ricota', 561: 'Feijão carioca cozido', 567: 'Feijão preto cozido', 589: 'Castanha-do-pará', 594: 'Linhaça',
 };
 
 export function foodName(food) {
@@ -79,9 +80,9 @@ export const SUB_GROUPS = [
   { nome: 'Pães e aveia', ids: [53, 52, 533, 7] },
   { nome: 'Feijões', ids: [561, 567] },
   { nome: 'Frutas', ids: [182, 222, 226, 225, 214, 239, 235, 256] },
-  { nome: 'Carnes e peixes', ids: [410, 377, 301, 344, 346, 381, 326, 370, 413, 398, 432, 317, 318] },
+  { nome: 'Carnes e peixes', ids: [410, 377, 301, 344, 346, 381, 326, 370, 413, 398, 432, 317, 318, 347, 353, 361, 342, 411, 430] },
   { nome: 'Vísceras', ids: [356] },
-  { nome: 'Proteínas do café e lanche', ids: [488, 461, 456, 439, 463, 469] },
+  { nome: 'Proteínas do café e lanche', ids: [488, 490, 461, 456, 439, 463, 469] },
   { nome: 'Gorduras boas', ids: [260, 589, 557, 163, 594] },
   { nome: 'Gorduras de cozinha', ids: [262] },
   { nome: 'Verduras e legumes', ids: [78, 157, 100, 70, 109, 149, 142] },
@@ -109,6 +110,7 @@ export const MODELS = [
   // Linha base animal (código com AN). Sem C = serve também para a carnívora estrita.
   { code: 'CAF-AN-A', tipo: 'CAF', nome: 'Ovos, mozarela e fruta', items: [[488, 100, 'P'], [463, 40, 'P'], [226, 120, 'C']] },
   { code: 'CAF-AN-B', tipo: 'CAF', nome: 'Ovos, ricota e iogurte natural', items: [[488, 100, 'P'], [469, 50, 'P'], [448, 170, 'X'], [182, 60, 'C']] },
+  { code: 'CAF-AN-D', tipo: 'CAF', nome: 'Ovos fritos e picanha (estrita)', items: [[490, 100, 'P'], [381, 80, 'P']] },
   { code: 'CAF-AN-C', tipo: 'CAF', nome: 'Ovos e carne na manteiga (estrita)', items: [[488, 100, 'P'], [346, 80, 'P'], [262, 5, 'G']] },
   { code: 'LAN-AN-A', tipo: 'LAN', nome: 'Iogurte natural com fruta', items: [[448, 170, 'X'], [456, 15, 'P'], [239, 80, 'C']] },
   { code: 'LAN-AN-B', tipo: 'LAN', nome: 'Ovos cozidos (estrita)', items: [[488, 100, 'P']] },
@@ -117,6 +119,11 @@ export const MODELS = [
   { code: 'PRA-AN-B', tipo: 'PRA', nome: 'Picanha com mandioca', items: [[381, 180, 'P'], [129, 80, 'C']] },
   { code: 'PRA-AN-C', tipo: 'PRA', nome: 'Sobrecoxa com batata-doce e legumes', items: [[413, 180, 'P'], [88, 100, 'C'], [100, 80, 'L'], [262, 5, 'G']] },
   { code: 'PRA-AN-D', tipo: 'PRA', nome: 'Salmão com batata-doce', items: [[317, 150, 'P'], [88, 120, 'C'], [109, 50, 'L']] },
+  { code: 'PRA-AN-I', tipo: 'PRA', nome: 'Costela bovina assada (estrita)', items: [[347, 200, 'P']] },
+  { code: 'PRA-AN-J', tipo: 'PRA', nome: 'Cupim assado com ovo (estrita)', items: [[353, 180, 'P'], [490, 50, 'X']] },
+  { code: 'PRA-AN-K', tipo: 'PRA', nome: 'Picanha com gordura (estrita)', items: [[381, 220, 'P']] },
+  { code: 'PRA-AN-L', tipo: 'PRA', nome: 'Fraldinha com gordura (estrita)', items: [[361, 220, 'P']] },
+  { code: 'PRA-AN-M', tipo: 'PRA', nome: 'Sobrecoxa com pele e ovo (estrita)', items: [[411, 200, 'P'], [490, 50, 'X']] },
   { code: 'PRA-AN-E', tipo: 'PRA', nome: 'Carne moída com ovo (estrita)', items: [[326, 150, 'P'], [488, 50, 'X'], [262, 10, 'G']] },
   { code: 'PRA-AN-F', tipo: 'PRA', nome: 'Fígado acebolado com batata (1x/semana)', items: [[356, 120, 'P'], [91, 100, 'C']] },
   { code: 'PRA-AN-G', tipo: 'PRA', nome: 'Contra-filé com ovos (estrita)', items: [[344, 180, 'P'], [488, 50, 'X'], [262, 10, 'G']] },
