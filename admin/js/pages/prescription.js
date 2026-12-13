@@ -6,6 +6,7 @@ import { fetchNutritionAnamneses } from '../../../app/js/lib/nutritionAnamnese.j
 import {
   loadTaco, registerCustomFoods, mergeModels, DEFAULT_SLOTS, excludedFoods, guessGoal, mealTargets, autoSelectModels,
   buildMeal, substitutionOptions, statusOf, foodName,
+  LINHAS, modelsForLinha, applyLinha, slotsForLinha, animalChecks,
 } from '../../../app/js/lib/prescription.js';
 import { measureText, planToWhatsApp, planPrintHtml } from '../../../app/js/lib/planDoc.js';
 import { SUPPLEMENTS, EVIDENCE_LABEL, defaultDose, supplementAlerts } from '../../../app/js/lib/supplements.js';
@@ -52,6 +53,8 @@ export async function renderPrescription(main, clientId) {
     goal: guessGoal(hints.goal),
     hormoneUse: !!hints.hormoneUse,
     plantCredit: 50,
+    linha: 'padrao',
+    carbMax: '',
     slots: DEFAULT_SLOTS.map(s => ({ ...s })),
     models: null,
     edits: {},
@@ -60,7 +63,7 @@ export async function renderPrescription(main, clientId) {
   });
   let st;
   try { st = JSON.parse(localStorage.getItem(draftKey)) || fresh(); } catch { st = fresh(); }
-  st = { ...deliveryDefaults(st.weightKg), supps: {}, ...st };
+  st = { ...deliveryDefaults(st.weightKg), supps: {}, linha: 'padrao', carbMax: '', ...st };
   const healthText = [hints.medicamentos, hints.doencas, anam.etapa2?.respostas?.['Diagnóstico de transtorno alimentar'], anam.etapa2?.respostas?.['Alergias ou intolerâncias'], anam.etapa1?.respostas?.['Restrição por escolha'], labHealthText(latestByCode(labs), { idade: profile?.birth_date ? age(profile.birth_date) : null, sexo: profile?.sexo })].filter(x => x && !/^(nenhum|nenhuma|não|nao|-)$/i.test(String(x).trim())).join(' · ');
 
   function save() {
@@ -70,9 +73,11 @@ export async function renderPrescription(main, clientId) {
   function compute() {
     const w = Number(st.weightKg), bf = Number(st.bodyFatPct);
     if (!w || !bf) return null;
-    const target = calculateTargetSuggestion({ weightKg: w, bodyFatPct: bf, activityLevel: st.activity, goal: st.goal, hormoneUse: st.hormoneUse });
+    const base = calculateTargetSuggestion({ weightKg: w, bodyFatPct: bf, activityLevel: st.activity, goal: st.goal, hormoneUse: st.hormoneUse });
+    const target = applyLinha(base, st.linha, st.carbMax === '' ? null : st.carbMax);
     const mts = mealTargets(target, st.slots);
-    if (!st.models || st.models.length !== st.slots.length) st.models = autoSelectModels(st.slots, excluded, models);
+    const pool = modelsForLinha(models, st.linha);
+    if (!st.models || st.models.length !== st.slots.length) st.models = autoSelectModels(st.slots, excluded, pool.length ? pool : models);
     const meals = st.slots.map((s, i) => {
       if (!s.ativo) return null;
       const model = models.find(m => m.code === st.models[i]) || models.find(m => m.tipo === s.tipo);
@@ -100,6 +105,7 @@ export async function renderPrescription(main, clientId) {
       </div>
       ${renderDistribution(c)}
       ${c ? renderDayBar(c) : ''}
+      ${c && st.linha !== 'padrao' ? renderAnimalCard(c) : ''}
       ${c ? c.meals.map((m, i) => (m ? renderMeal(i, m, c.mts[i]) : '')).join('') : ''}
       ${c ? renderSupplements() : ''}
       ${c ? renderDelivery() : ''}
@@ -163,6 +169,17 @@ export async function renderPrescription(main, clientId) {
           </div>`).join('')}
         </div>
       </details>`;
+  }
+
+  function renderAnimalCard(c) {
+    const checks = animalChecks(c.meals, latestByCode(labs));
+    const icon = ok => (ok === true ? '✅' : ok === false ? '⚠️' : 'ℹ️');
+    return `
+      <div class="admin-card">
+        <div class="admin-section-title" style="margin-top:0;">🥩 ${esc(LINHAS[st.linha].nome)} · pontos de atenção</div>
+        <div class="admin-row-sub" style="margin-bottom:8px;">Carboidrato limitado a ${c.target.carb_g} g/dia; a gordura completa as calorias. Modelos com código AN${st.linha === 'carnivora' ? ' e sem carboidrato' : ''}.</div>
+        ${checks.map(k => `<div class="rx-fact"><span>${icon(k.ok)} ${esc(k.titulo)}</span><b style="font-weight:500;">${esc(k.texto)}</b></div>`).join('')}
+      </div>`;
   }
 
   function renderSupplements() {
@@ -233,6 +250,7 @@ export async function renderPrescription(main, clientId) {
       versao: 1,
       entregue_em: localISO(),
       cliente: { nome: profile?.full_name || '', peso: Number(st.weightKg) || null, objetivo: st.goal },
+      linha: st.linha || 'padrao',
       meta: { kcal: Math.round(c.day.kcal), prot: Math.round(c.day.prot), carb: Math.round(c.day.carb), gord: Math.round(c.day.gord) },
       alvo: { kcal: c.target.calories, prot: c.target.protein_g, carb: c.target.carb_g, gord: c.target.fat_g },
       agua_l: Number(st.agua) || null,
@@ -313,6 +331,10 @@ export async function renderPrescription(main, clientId) {
           <label class="rx-check"><input type="checkbox" data-k="hormoneUse" ${st.hormoneUse ? 'checked' : ''}> Usa hormônios (2,75 g/kg)</label>
           <div><label>Proteína vegetal conta (%)</label><input type="number" step="10" min="0" max="100" data-k="plantCredit" value="${esc(st.plantCredit)}"></div>
         </div>
+        <div class="field-row">
+          <div><label>Linha</label><select data-k="linha">${Object.entries(LINHAS).map(([k, l]) => `<option value="${k}" ${k === st.linha ? 'selected' : ''}>${l.nome}</option>`).join('')}</select></div>
+          ${st.linha !== 'padrao' ? `<div><label>Carboidrato máx. (g/dia)</label><input type="number" step="10" min="0" data-k="carbMax" value="${esc(st.carbMax)}" placeholder="${LINHAS[st.linha].carbMax}"></div>` : ''}
+        </div>
         ${t ? `
           <div class="rx-target">
             <div><span>Basal estimado</span><b>~${t.bmr}</b><small>${r.low}–${r.high} kcal</small></div>
@@ -368,7 +390,9 @@ export async function renderPrescription(main, clientId) {
   function renderMeal(i, m, mt) {
     const s = st.slots[i];
     const status = statusOf(m.tot.kcal, mt.kcal, 0.10);
-    const opts = models.filter(x => x.tipo === s.tipo);
+    const pool = modelsForLinha(models, st.linha);
+    const opts = (pool.some(x => x.tipo === s.tipo) ? pool : models).filter(x => x.tipo === s.tipo);
+    if (!opts.includes(m.model)) opts.unshift(m.model);
     return `
       <div class="admin-card rx-meal">
         <div class="rx-meal-head">
@@ -409,6 +433,13 @@ export async function renderPrescription(main, clientId) {
       st.ame[el.dataset.ame] = el.checked;
     } else if (el.dataset.k) {
       st[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value;
+      if (el.dataset.k === 'linha') {
+        st.slots = slotsForLinha(st.linha);
+        st.carbMax = '';
+        st.models = null;
+        st.edits = {};
+        st.orient = deliveryDefaults(st.weightKg, st.linha).orient;
+      }
     } else if (el.dataset.slot != null) {
       const s = st.slots[Number(el.dataset.slot)];
       s[el.dataset.f] = el.type === 'checkbox' ? el.checked : (el.type === 'number' ? Number(el.value) : el.value);
@@ -480,13 +511,22 @@ export async function renderPrescription(main, clientId) {
   render();
 }
 
-function deliveryDefaults(weightKg) {
+const ORIENT_ANIMAL = [
+  'Base do prato: carne fresca, frango, ovos e peixe. Carne processada (bacon, linguiça, salame, presunto) é exceção.',
+  'Use sal iodado no dia a dia: sal rosa e sal grosso costumam não ter iodo.',
+  'Fígado 1 vez por semana, na quantidade do plano.',
+  'Nas primeiras semanas, água e sal à vontade; se faltar energia ou vier dor de cabeça, um caldo de carne ajuda.',
+  'Manteiga só na quantidade do plano; bacon fica fora até o exame de colesterol e ApoB.',
+  'Registre o dia no Diário do app: alimentação, jejum, treino e bem-estar.',
+];
+
+function deliveryDefaults(weightKg, linha = 'padrao') {
   const ret = new Date();
   ret.setDate(ret.getDate() + 28);
   return {
     agua: weightKg ? Math.round(Number(weightKg) * 35 / 100) / 10 : '',
     retorno: localISO(ret),
-    orient: [
+    orient: linha !== 'padrao' ? ORIENT_ANIMAL.join('\n') : [
       'Verduras e legumes crus estão liberados à vontade.',
       'Prefira temperos naturais: alho, cebola, ervas, limão.',
       'Prepare as marmitas da semana para não depender de improviso.',

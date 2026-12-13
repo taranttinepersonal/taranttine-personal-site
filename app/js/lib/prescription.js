@@ -31,7 +31,10 @@ export const FRIENDLY = {
   226: 'Mamão papaia', 235: 'Melancia', 239: 'Morango', 256: 'Uva itália', 260: 'Azeite de oliva extra virgem',
   301: 'Merluza assada', 377: 'Patinho grelhado', 410: 'Peito de frango grelhado', 439: 'Presunto magro',
   448: 'Iogurte natural', 456: 'Leite em pó desnatado', 461: 'Queijo minas frescal', 488: 'Ovo cozido', 507: 'Mel de abelha', 533: 'Cuscuz de milho',
-  557: 'Amendoim', 561: 'Feijão carioca cozido', 567: 'Feijão preto cozido', 589: 'Castanha-do-pará', 594: 'Linhaça',
+  557: 'Amendoim',
+  344: 'Contra-filé grelhado', 346: 'Contra-filé magro grelhado', 381: 'Picanha grelhada', 326: 'Carne moída (acém) cozida',
+  370: 'Miolo de alcatra grelhado', 413: 'Sobrecoxa de frango assada', 398: 'Coxa de frango cozida', 432: 'Lombo de porco assado',
+  317: 'Salmão grelhado', 318: 'Sardinha assada', 356: 'Fígado bovino grelhado', 262: 'Manteiga sem sal', 463: 'Queijo mozarela', 469: 'Ricota', 561: 'Feijão carioca cozido', 567: 'Feijão preto cozido', 589: 'Castanha-do-pará', 594: 'Linhaça',
 };
 
 export function foodName(food) {
@@ -76,9 +79,11 @@ export const SUB_GROUPS = [
   { nome: 'Pães e aveia', ids: [53, 52, 533, 7] },
   { nome: 'Feijões', ids: [561, 567] },
   { nome: 'Frutas', ids: [182, 222, 226, 225, 214, 239, 235, 256] },
-  { nome: 'Carnes e peixes', ids: [410, 377, 301] },
-  { nome: 'Proteínas do café e lanche', ids: [488, 461, 456, 439] },
+  { nome: 'Carnes e peixes', ids: [410, 377, 301, 344, 346, 381, 326, 370, 413, 398, 432, 317, 318] },
+  { nome: 'Vísceras', ids: [356] },
+  { nome: 'Proteínas do café e lanche', ids: [488, 461, 456, 439, 463, 469] },
   { nome: 'Gorduras boas', ids: [260, 589, 557, 163, 594] },
+  { nome: 'Gorduras de cozinha', ids: [262] },
   { nome: 'Verduras e legumes', ids: [78, 157, 100, 70, 109, 149, 142] },
   { nome: 'Doces', ids: [507] },
 ];
@@ -100,7 +105,74 @@ export const MODELS = [
   { code: 'CEI-A', tipo: 'CEI', nome: 'Iogurte com aveia', items: [[448, 170, 'X'], [456, 10, 'P'], [7, 15, 'C']] },
   { code: 'CEI-B', tipo: 'CEI', nome: 'Ovos', items: [[488, 100, 'P'], [157, 50, 'L']] },
   { code: 'CEI-C', tipo: 'CEI', nome: 'Fruta + castanha', items: [[214, 150, 'C'], [589, 10, 'G']] },
+
+  // Linha base animal (código com AN). Sem C = serve também para a carnívora estrita.
+  { code: 'CAF-AN-A', tipo: 'CAF', nome: 'Ovos, mozarela e fruta', items: [[488, 100, 'P'], [463, 40, 'P'], [226, 120, 'C']] },
+  { code: 'CAF-AN-B', tipo: 'CAF', nome: 'Ovos, ricota e iogurte natural', items: [[488, 100, 'P'], [469, 50, 'P'], [448, 170, 'X'], [182, 60, 'C']] },
+  { code: 'CAF-AN-C', tipo: 'CAF', nome: 'Ovos e carne na manteiga (estrita)', items: [[488, 100, 'P'], [346, 80, 'P'], [262, 5, 'G']] },
+  { code: 'LAN-AN-A', tipo: 'LAN', nome: 'Iogurte natural com fruta', items: [[448, 170, 'X'], [456, 15, 'P'], [239, 80, 'C']] },
+  { code: 'LAN-AN-B', tipo: 'LAN', nome: 'Ovos cozidos (estrita)', items: [[488, 100, 'P']] },
+  { code: 'LAN-AN-C', tipo: 'LAN', nome: 'Queijo e fruta', items: [[463, 30, 'P'], [222, 100, 'C']] },
+  { code: 'PRA-AN-A', tipo: 'PRA', nome: 'Contra-filé com batata', items: [[344, 180, 'P'], [91, 120, 'C'], [78, 30, 'L'], [262, 5, 'G']] },
+  { code: 'PRA-AN-B', tipo: 'PRA', nome: 'Picanha com mandioca', items: [[381, 180, 'P'], [129, 80, 'C']] },
+  { code: 'PRA-AN-C', tipo: 'PRA', nome: 'Sobrecoxa com batata-doce e legumes', items: [[413, 180, 'P'], [88, 100, 'C'], [100, 80, 'L'], [262, 5, 'G']] },
+  { code: 'PRA-AN-D', tipo: 'PRA', nome: 'Salmão com batata-doce', items: [[317, 150, 'P'], [88, 120, 'C'], [109, 50, 'L']] },
+  { code: 'PRA-AN-E', tipo: 'PRA', nome: 'Carne moída com ovo (estrita)', items: [[326, 150, 'P'], [488, 50, 'X'], [262, 10, 'G']] },
+  { code: 'PRA-AN-F', tipo: 'PRA', nome: 'Fígado acebolado com batata (1x/semana)', items: [[356, 120, 'P'], [91, 100, 'C']] },
+  { code: 'PRA-AN-G', tipo: 'PRA', nome: 'Contra-filé com ovos (estrita)', items: [[344, 180, 'P'], [488, 50, 'X'], [262, 10, 'G']] },
+  { code: 'PRA-AN-H', tipo: 'PRA', nome: 'Sardinha assada (estrita)', items: [[318, 150, 'P'], [488, 50, 'X'], [262, 10, 'G']] },
+  { code: 'CEI-AN-A', tipo: 'CEI', nome: 'Ovos (estrita)', items: [[488, 100, 'P']] },
+  { code: 'CEI-AN-B', tipo: 'CEI', nome: 'Iogurte natural', items: [[448, 170, 'X'], [456, 10, 'P']] },
 ];
+
+// Linhas de prescrição. carbMax = teto de carboidrato do dia (g); a
+// gordura completa as calorias.
+export const LINHAS = {
+  padrao: { nome: 'Padrão', carbMax: null },
+  base_animal: { nome: 'Base animal (adaptada)', carbMax: 100 },
+  carnivora: { nome: 'Carnívora estrita', carbMax: 20 },
+};
+
+export const isAnimalModel = m => /(^|-)AN(-|$)/.test(m.code);
+export const isStrictModel = m => isAnimalModel(m) && !m.items.some(([, , role]) => role === 'C');
+
+export function modelsForLinha(models, linha) {
+  if (linha === 'carnivora') return models.filter(isStrictModel);
+  if (linha === 'base_animal') return models.filter(isAnimalModel);
+  return models.filter(m => !isAnimalModel(m));
+}
+
+export function applyLinha(target, linha, carbMax) {
+  const lim = Number(carbMax ?? LINHAS[linha]?.carbMax);
+  if (!LINHAS[linha]?.carbMax || !(lim >= 0)) return target;
+  const carb_g = Math.min(target.carb_g, lim);
+  const fat_g = Math.max(0, Math.round((target.calories - target.protein_g * 4 - carb_g * 4) / 9));
+  return { ...target, carb_g, fat_g };
+}
+
+// Distribuição de refeições de cada linha: base animal com 3 refeições.
+export function slotsForLinha(linha) {
+  const s = DEFAULT_SLOTS.map(x => ({ ...x }));
+  if (linha === 'padrao') return s;
+  const pct = { cafe: 30, almoco: 35, jantar: 35 };
+  return s.map(x => (pct[x.key] ? { ...x, pctKcal: pct[x.key], pctProt: pct[x.key], ativo: true } : { ...x, ativo: false }));
+}
+
+// Pontos de atenção da base animal sobre o cardápio montado.
+// meals = [{ items: [{ id, g, food }] }], latest = exames mais recentes.
+export function animalChecks(meals, latest = {}) {
+  const items = meals.filter(Boolean).flatMap(m => m.items.filter(i => i.g > 0));
+  const has = ids => items.some(i => ids.includes(i.id));
+  const fibra = items.reduce((s, i) => s + (Number(i.food?.fibra) || 0) * i.g / 100, 0);
+  const out = [];
+  out.push({ ok: has([356, 400]), titulo: 'Fígado na semana', texto: has([356, 400]) ? 'Há uma refeição com fígado: oriente 1 vez por semana.' : 'Sem fígado no cardápio: inclua o modelo PRA-AN-F 1 vez por semana (folato e vitamina A).' });
+  out.push({ ok: has([448, 461, 463, 469, 456, 318]), titulo: 'Fonte de cálcio', texto: has([448, 461, 463, 469, 456, 318]) ? 'Há laticínio ou sardinha no dia.' : 'Sem laticínio nem sardinha: o cálcio tende a ficar baixo.' });
+  out.push({ ok: fibra >= 15, titulo: 'Fibra do dia', texto: `${Math.round(fibra)} g pela TACO (a faixa de maior proteção é 25 a 29 g). ${fibra < 15 ? 'Considere fruta, tubérculo ou legumes.' : ''}`.trim() });
+  out.push({ ok: null, titulo: 'Iodo', texto: 'Oriente sal iodado (sal rosa e sal grosso costumam não ter).' });
+  const ldl = latest.ldl ? Number(latest.ldl.valor) : null, apob = latest.apob ? Number(latest.apob.valor) : null;
+  out.push({ ok: ldl == null ? null : ldl < 190, titulo: 'LDL e ApoB', texto: ldl == null && apob == null ? 'Sem LDL/ApoB registrados: peça o Painel base animal (com ApoB) antes de começar.' : `LDL ${ldl ?? '—'} mg/dL · ApoB ${apob ?? '—'} mg/dL${ldl != null && ldl >= 190 ? ' · faixa grave: avaliação médica antes de seguir.' : ''}` });
+  return out;
+}
 
 export const DEFAULT_SLOTS = [
   { key: 'cafe', nome: 'Café da manhã', tipo: 'CAF', hora: '07:00', pctKcal: 20, pctProt: 20, ativo: true },
