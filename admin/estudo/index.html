@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Programa de estudo carnívora</title>
+<meta name="theme-color" content="#0e0f11">
+<link rel="apple-touch-icon" href="/app/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e0f11;--pn:#17191c;--pn2:#1f2226;--ln:#2c3036;--ink:#e9e7e2;--mut:#9ea3aa;--gold:#c9a24a;--gold2:#e3c477;--silver:#c3c7cc;
+--g:#3fae5a;--r:#e0524a;--b:#3d8fe0;--p:#9a6ae6;--y:#f2c94c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;line-height:1.05;margin:0}
+a{color:var(--gold2)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+header{background:linear-gradient(160deg,#1b1d21,#0b0c0e 70%);border-bottom:1px solid var(--ln);padding:34px 0 26px}
+.brand{color:var(--gold);font-weight:600;font-size:13px;letter-spacing:.04em}
+h1{font-size:clamp(36px,6vw,52px);margin:6px 0 10px}
+h1 span{color:var(--gold2)}
+.lead{color:var(--silver);max-width:62ch;margin:0 0 18px}
+.prog{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar{flex:1 1 240px;height:10px;background:var(--pn2);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));width:0;transition:width .4s}
+.prog b{font-family:"Barlow Condensed";font-size:22px;color:var(--gold2)}
+.sync{font-size:13px;color:var(--mut)}
+section{padding:26px 0}
+h2{font-size:30px;margin-bottom:12px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.step{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:14px 16px;display:flex;gap:12px}
+.step .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--gold);color:#111;font-weight:700;display:grid;place-items:center;font-family:"Barlow Condensed";font-size:20px}
+.step strong{display:block}.step span{color:var(--mut);font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;color:#111}
+.c-g{background:var(--g)}.c-r{background:var(--r)}.c-b{background:var(--b);color:#fff}.c-p{background:var(--p);color:#fff}.c-y{background:var(--y)}
+.weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px}
+.wk{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;cursor:pointer;color:inherit;font:inherit;text-align:left}
+.wk:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.wk.now{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.wk h3{font-size:20px}.wk small{color:var(--mut);display:block;font-size:13px}
+.wk .dots{display:flex;gap:5px;margin-top:8px}.wk .dots i{width:12px;height:12px;border-radius:50%;background:var(--pn2);border:1px solid var(--ln)}
+.wk .dots i.l{background:var(--silver)}.wk .dots i.v{background:var(--gold)}
+.mod{margin-top:30px}
+.mod h2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;border-bottom:3px solid var(--mc);padding-bottom:8px}
+.mod h2 small{font-family:Inter;font-size:13px;color:var(--mc);font-weight:600}
+.card{background:var(--pn);border:1px solid var(--ln);border-top:4px solid var(--mc);border-radius:14px;margin-top:14px;overflow:hidden}
+.card>summary{list-style:none;cursor:pointer;padding:14px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.card>summary::-webkit-details-marker{display:none}
+.code{font-weight:700;font-size:13px;color:var(--mc)}
+.card h3{font-size:24px;flex:1 1 260px}
+.st{font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px;background:var(--pn2);color:var(--mut)}
+.st.l{background:#3a3e44;color:var(--ink)}.st.v{background:var(--gold);color:#111}
+.body{padding:0 18px 18px}
+.ref{font-size:14px;color:var(--mut);margin:0 0 12px}
+.idea{background:var(--pn2);border-radius:10px;padding:12px 14px;font-weight:600;margin-bottom:10px}
+.tx ul{margin:0 0 10px;padding-left:20px}.tx li{margin:5px 0}
+.trap{background:#2a2414;border:1px solid #57461b;border-radius:10px;padding:10px 14px;margin-top:8px}
+.trap b{color:var(--gold2)}
+.tx mark{color:#111;border-radius:3px;padding:0 1px;cursor:pointer}
+mark.h-g{background:#7ad38d}mark.h-r{background:#f08f88}mark.h-b{background:#8dbdf0}mark.h-p{background:#c3a6f2}mark.h-y{background:#f7dc7e}
+.quiz{margin-top:14px;border:1px dashed var(--ln);border-radius:10px;padding:12px 14px}
+.quiz .q{font-weight:600}
+.quiz .a{margin-top:8px;color:var(--silver);display:none}.quiz.open .a{display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+button.b{font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid var(--ln);background:var(--pn2);color:var(--ink);cursor:pointer}
+button.b.on{background:var(--gold);color:#111;border-color:var(--gold)}
+.notes{margin-top:14px}
+.notes label{font-size:13px;color:var(--mut);font-weight:600}
+textarea{width:100%;min-height:110px;margin-top:6px;background:#111316;color:var(--ink);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;font:16px/1.5 Inter,sans-serif;resize:vertical}
+.saved{font-size:12px;color:var(--mut)}
+#tool{position:fixed;z-index:20;display:none;gap:6px;background:#0b0c0e;border:1px solid var(--gold);border-radius:999px;padding:6px;box-shadow:0 8px 24px #000a}
+#tool button{width:36px;height:36px;border-radius:50%;border:2px solid #0b0c0e;cursor:pointer}
+#tool button.x{width:auto;border-radius:999px;padding:0 12px;background:var(--pn2);color:var(--ink);font:600 13px Inter}
+.mine{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:16px 18px}
+.mine pre{white-space:pre-wrap;font:14px/1.5 Inter,sans-serif;color:var(--silver);max-height:320px;overflow:auto;margin:10px 0 0}
+footer{color:var(--mut);font-size:13px;padding:30px 0 50px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><a href="/admin/#/clientes" style="text-decoration:none">← Painel</a> · Taranttine Personal · Nutrição</div>
+  <h1>Programa de estudo <span>Carnívora</span></h1>
+  <p class="lead">18 fichas, uma por estudo, em 6 semanas. Leia, marque com as cores, cubra a resposta e escreva como isso aparece no seu protocolo.</p>
+  <div class="prog"><div class="bar"><i id="pbar"></i></div><b id="ptxt">0/18</b><span class="sync" id="sync">Carregando suas marcações…</span></div>
+</div></header>
+
+<main class="wrap">
+<section>
+  <h2>Como usar</h2>
+  <div class="how">
+    <div class="step"><div class="n">1</div><div><strong>Leia a ficha, depois o original</strong><span>O link abre o estudo. Leia ao menos o resumo e compare com a ficha.</span></div></div>
+    <div class="step"><div class="n">2</div><div><strong>Marque com as cores</strong><span>Selecione um trecho e escolha a cor. Toque numa marcação para apagar.</span></div></div>
+    <div class="step"><div class="n">3</div><div><strong>Cubra e responda</strong><span>Responda de cabeça antes de abrir a resposta. Errou? Volta no domingo.</span></div></div>
+    <div class="step"><div class="n">4</div><div><strong>O quadro dourado</strong><span>"Cuidado ao interpretar" é a pegadinha do estudo. É o que mais vale reler.</span></div></div>
+  </div>
+  <div class="legend">
+    <span class="chip c-g">Verde · a favor</span>
+    <span class="chip c-r">Vermelho · risco</span>
+    <span class="chip c-b">Azul · mecanismo</span>
+    <span class="chip c-p">Roxo · limite do estudo</span>
+    <span class="chip c-y">Amarelo · número para citar</span>
+  </div>
+</section>
+
+<section>
+  <h2>Plano de 6 semanas</h2>
+  <div class="weeks" id="weeks"></div>
+</section>
+
+<div id="mods"></div>
+
+<section>
+  <h2>Minhas anotações</h2>
+  <div class="mine">
+    <div class="row" style="margin-top:0"><button class="b" id="copy">Copiar tudo</button><span class="saved" id="copied"></span></div>
+    <pre id="dump">Nada marcado ainda.</pre>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">Números conferidos no artigo original (Europe PMC / DOI). Material de estudo, não é prescrição.</div></footer>
+
+<div id="tool" role="toolbar" aria-label="Marca-texto">
+  <button data-c="g" style="background:var(--g)" aria-label="Verde, a favor"></button>
+  <button data-c="r" style="background:var(--r)" aria-label="Vermelho, risco"></button>
+  <button data-c="b" style="background:var(--b)" aria-label="Azul, mecanismo"></button>
+  <button data-c="p" style="background:var(--p)" aria-label="Roxo, limite"></button>
+  <button data-c="y" style="background:var(--y)" aria-label="Amarelo, número"></button>
+  <button class="x" data-c="del">Apagar</button>
+</div>
+
+<script type="module">
+import { supabase } from '/app/js/supabaseClient.js';
+{
+const MODS=[
+ {id:'m1',nome:'O que a ciência já sabe',cor:'#c9a24a'},
+ {id:'m2',nome:'Saciedade e proteína',cor:'#3fae5a'},
+ {id:'m3',nome:'Poucas refeições e jejum',cor:'#3d8fe0'},
+ {id:'m4',nome:'Gordura, LDL e ApoB',cor:'#e0524a'},
+ {id:'m5',nome:'Intestino e fibra',cor:'#9a6ae6'},
+ {id:'m6',nome:'Carne e câncer',cor:'#c3c7cc'}
+];
+const F=[
+ {id:'c01',m:'m1',t:'O maior retrato da carnívora',ref:'Lennerz et al. · Curr Dev Nutr · 2021 · questionário',doi:'10.1093/cdn/nzab133',
+  idea:'2.029 pessoas na carnívora relataram melhoras, e o LDL delas ficou alto.',
+  b:['2.029 adultos, mediana de 44 anos, em média 14 meses na carnívora. 85% comem carne vermelha todo dia.','95% relataram melhora de saúde. O IMC mediano caiu de 27,2 para 24,3.','Efeitos adversos relatados por menos de 1% a 5,5%.','No grupo que mandou exames: LDL 172, HDL 68 e triglicerídeos 68 mg/dL.'],
+  trap:'É questionário em rede social. Quem se deu mal com a dieta não costuma responder. Mostra o que praticantes relatam, não o que a dieta causa.',
+  q:'Por que esse estudo não prova que a carnívora melhora a saúde?',a:'Não tem grupo de comparação, os dados são relatados pelos próprios participantes e há viés de seleção (quem gostou responde).'},
+ {id:'c02',m:'m1',t:'Revisão de tudo que existe',ref:'Revisão de escopo · Nutrients · 2026',doi:'10.3390/nu18020348',
+  idea:'Há benefício de curto prazo relatado, mas o longo prazo ainda não pode ser recomendado.',
+  b:['Só 9 estudos em humanos foram encontrados.','Relatos de perda de peso, saciedade e possíveis melhoras inflamatórias e metabólicas.','Risco de faltar vitamina C e D, cálcio, magnésio, iodo e fibra.','LDL e colesterol total sobem; um caso de piora de saúde descrito.'],
+  trap:'Não existe uma definição padronizada de "carnívora". Cada estudo chama de carnívora uma coisa diferente.',
+  q:'Quais nutrientes a revisão aponta como risco de faltar?',a:'Vitaminas C e D, cálcio, magnésio, iodo e fibra.'},
+ {id:'c03',m:'m2',t:'A alavanca da proteína',ref:'Simpson & Raubenheimer · Obesity Reviews · 2005 · hipótese',doi:'10.1111/j.1467-789x.2005.00178.x',
+  idea:'O apetite busca uma meta de proteína. Dieta pobre em proteína faz comer mais para alcançá-la.',
+  b:['A hipótese virou modelo matemático.','Com a proteína em torno de 15% da energia, uma pequena diluição dela faz comer mais energia total.','Explica por que uma dieta rica em proteína tende a saciar com menos calorias.'],
+  trap:'É hipótese com dados de apoio, não um ensaio que prova. Use como explicação, não como prova.',
+  q:'Qual a ideia central da alavanca proteica?',a:'O corpo continua com fome até bater a meta de proteína; quanto mais diluída a proteína na dieta, mais calorias você come.'},
+ {id:'c04',m:'m2',t:'Cetose e fome',ref:'Gibson et al. · Obesity Reviews · 2015 · metanálise',doi:'10.1111/obr.12230',
+  idea:'A vantagem da cetose é a fome menor, não uma queima mágica de gordura.',
+  b:['Estudos que mediram o apetite antes e durante a cetose.','Na cetogênica: menos fome e menos vontade de comer.','As mudanças são pequenas, mas acontecem justamente na dieta, quando a fome costuma subir.'],
+  trap:'O benefício é impedir que a fome aumente, não fazer a fome sumir. Apetite medido por escala subjetiva.',
+  q:'Qual o principal efeito da cetose no apetite?',a:'Impede que a fome suba durante a restrição calórica (menos fome e menos desejo de comer).'},
+ {id:'c05',m:'m2',t:'Ultraprocessado e calorias',ref:'Hall et al. · Cell Metabolism · 2019 · ensaio randomizado',doi:'10.1016/j.cmet.2019.05.008',
+  idea:'O ultraprocessado não é veneno: ele facilita comer demais.',
+  b:['20 adultos internados, 2 semanas em cada dieta.','Na fase ultraprocessada comeram cerca de 500 kcal por dia a mais e ganharam peso.','Na não processada, perderam peso.'],
+  trap:'Parte do resultado da carnívora pode vir só de tirar os ultraprocessados, não da carne em si.',
+  q:'Quantas kcal a mais por dia na fase ultraprocessada?',a:'Cerca de 500 kcal por dia.'},
+ {id:'c06',m:'m2',t:'Mesmas calorias, cetogênica não queimou mais',ref:'Hall et al. · Am J Clin Nutr · 2016 · internados',doi:'10.3945/ajcn.116.133561',
+  idea:'Com as mesmas calorias, a cetogênica não fez perder mais gordura.',
+  b:['17 homens internados, 4 semanas com carboidrato e 4 de cetogênica, mesmas calorias.','Na cetogênica a insulina caiu e o corpo oxidou mais gordura.','Mesmo assim a perda de gordura desacelerou, com mais uso de proteína.','Gasto energético subiu pouco: +57 kcal por dia.'],
+  trap:'"Queimar mais gordura" (oxidação) não é o mesmo que "perder mais gordura corporal". Gordura comida também é oxidada.',
+  q:'A insulina caiu. Por que a gordura corporal não caiu mais rápido?',a:'O balanço de energia manda: com as mesmas calorias, oxidar mais gordura da dieta não aumenta a perda de gordura do corpo.'},
+ {id:'c07',m:'m3',t:'Jejum 16:8 sozinho',ref:'Lowe et al. (TREAT) · JAMA Intern Med · 2020 · ensaio randomizado',doi:'10.1001/jamainternmed.2020.4153',
+  idea:'Comer em janela de 8 horas, sem mudar o resto, não emagreceu mais.',
+  b:['116 adultos com sobrepeso, 12 semanas.','16:8 perdeu 0,94 kg contra 0,68 kg comendo em 3 refeições: diferença sem significância.','No subgrupo presencial, o 16:8 perdeu um pouco de massa magra dos braços e pernas.'],
+  trap:'Não controlou calorias nem treino. Seu jejum vem junto com treino e muita proteína, o que muda o cenário.',
+  q:'O que o 16:8 fez com a massa magra no subgrupo presencial?',a:'Perdeu um pouco de massa magra apendicular (braços e pernas).'},
+ {id:'c08',m:'m3',t:'Não existe teto de 30 g',ref:'Trommelen et al. · Cell Reports Medicine · 2023 · ensaio randomizado',doi:'10.1016/j.xcrm.2023.101324',
+  idea:'Refeição grande de proteína também é aproveitada, só que por mais tempo.',
+  b:['100 g de proteína após o treino deram resposta anabólica maior e mais longa que 25 g.','A resposta durou mais de 12 horas.','Impacto desprezível na quebra de proteína e na oxidação de aminoácidos.'],
+  trap:'Homens jovens, não treinados em força. Não elimina o valor de distribuir a proteína (ver C09).',
+  q:'Por que esse estudo importa para quem come 2 refeições por dia?',a:'Mostra que uma refeição com muita proteína não é desperdiçada: a resposta é maior e dura mais de 12 h.'},
+ {id:'c09',m:'m3',t:'O contraponto: distribuir a proteína',ref:'Mamerow et al. · J Nutr · 2014 · crossover',doi:'10.3945/jn.113.185280',
+  idea:'Com a mesma proteína total, distribuir nas refeições deu 25% mais síntese muscular em 24 h.',
+  b:['8 adultos, 7 dias em cada esquema.','Distribuído: 31,5 / 29,9 / 32,7 g. Concentrado: 10,7 / 16,0 / 63,4 g.','Síntese muscular em 24 h: +25% no distribuído.'],
+  trap:'Mediu síntese de proteína, não ganho de músculo em meses. Leia junto com C08: os dois não se anulam.',
+  q:'Como conciliar C08 e C09 no seu protocolo?',a:'Poucas refeições funcionam se cada uma for grande em proteína; distribuir ainda tende a ser um pouco melhor para síntese muscular.'},
+ {id:'c10',m:'m3',t:'A balança depois do carboidrato',ref:'Fernández-Elías et al. · Eur J Appl Physiol · 2015',doi:'10.1007/s00421-015-3175-z',
+  idea:'Cada grama de glicogênio vem com pelo menos 3 g de água.',
+  b:['9 ciclistas treinados, com biópsia muscular.','Glicogênio guardado com pelo menos 3 g de água por grama (1:3).','Explica a queda rápida de peso nos primeiros dias sem carboidrato.'],
+  trap:'Os primeiros quilos da carnívora são em boa parte água e glicogênio, não gordura. E voltam quando o carboidrato volta (festas!).',
+  q:'Por que você pode "engordar" 1 a 2 kg depois da ceia de Natal?',a:'O carboidrato reabastece o glicogênio, e cada grama traz pelo menos 3 g de água.'},
+ {id:'c11',m:'m4',t:'O LDL causa aterosclerose',ref:'Ference et al. (EAS) · Eur Heart J · 2017 · consenso',doi:'10.1093/eurheartj/ehx144',
+  idea:'O LDL causa aterosclerose, na proporção da quantidade e do tempo de exposição.',
+  b:['Mais de 200 coortes, randomização mendeliana e ensaios.','Mais de 2 milhões de participantes e 150 mil eventos.','Quanto mais LDL e por mais tempo, maior o risco (dose e tempo).'],
+  trap:'Não estudou carnívora. O debate é se o contexto (LDL alto em gente magra e saudável) muda o risco, e isso ainda não foi demonstrado.',
+  q:'Quais as duas variáveis que definem o risco do LDL?',a:'A quantidade de LDL e o tempo de exposição a ele.'},
+ {id:'c12',m:'m4',t:'O fenótipo LMHR',ref:'Norwitz et al. · Curr Dev Nutr · 2022 · questionário',doi:'10.1093/cdn/nzab144',
+  idea:'Na low carb, quanto mais magro e saudável, mais o LDL tende a subir.',
+  b:['548 adultos em dieta pobre em carboidrato.','Quanto menor o IMC e menor a razão TG/HDL, maior a subida do LDL.','100 eram LMHR: LDL ≥200, HDL ≥80 e TG ≤70 mg/dL.','Em 5 casos, reintroduzir carboidrato com moderação baixou bastante o LDL.'],
+  trap:'Explica quem sobe o LDL, não diz se o LDL alto é seguro nessas pessoas.',
+  q:'Quais os 3 critérios do LMHR?',a:'LDL ≥200, HDL ≥80 e triglicerídeos ≤70 mg/dL.'},
+ {id:'c13',m:'m4',t:'Gordura saturada e coração',ref:'Hooper et al. · Cochrane · 2020 · metanálise',doi:'10.1002/14651858.CD011737.pub3',
+  idea:'Cortar gordura saturada reduziu eventos cardiovasculares, sem efeito claro na mortalidade.',
+  b:['15 ensaios randomizados, 56.675 pessoas, pelo menos 2 anos.','Eventos cardiovasculares 17% menores.','56 pessoas por cerca de 4 anos para evitar 1 evento.','Pouco ou nenhum efeito na mortalidade total e cardiovascular.'],
+  trap:'"Não mudou mortalidade" não quer dizer "saturada é inofensiva". Os eventos caíram.',
+  q:'Quantas pessoas precisam reduzir a saturada para evitar 1 evento?',a:'56 pessoas por cerca de 4 anos.'},
+ {id:'c14',m:'m4',t:'LDL de 574 sem placa',ref:'Relato de caso · Diseases · 2026',doi:'10.3390/diseases14050168',
+  idea:'Existem casos extremos de LDL alto sem placa, mas um caso não define o risco de ninguém.',
+  b:['Homem na faixa dos 30 anos, cetogênica para retocolite.','LDL de 95 para 574 mg/dL por quase 7 anos.','HDL 124, triglicerídeos 34; angiotomografia sem placa.'],
+  trap:'É um caso. É o tipo de dado que viraliza e que você não pode usar como regra para aluno.',
+  q:'O que esse caso prova?',a:'Que é possível ter LDL muito alto sem placa por alguns anos. Não prova que é seguro para os outros.'},
+ {id:'c15',m:'m5',t:'A flora muda em dias',ref:'David et al. · Nature · 2014',doi:'10.1038/nature12820',
+  idea:'Uma dieta só animal muda a microbiota em poucos dias.',
+  b:['Dietas curtas só animal ou só vegetal.','A animal aumentou bactérias tolerantes à bile (Alistipes, Bilophila, Bacteroides).','E reduziu as que fermentam fibra (Roseburia, Eubacterium rectale, Ruminococcus bromii).'],
+  trap:'Mudar a flora não é o mesmo que piorar a saúde. A ligação com inflamação intestinal ainda é hipótese.',
+  q:'Que tipo de bactéria a dieta animal reduziu?',a:'As que fermentam fibra.'},
+ {id:'c16',m:'m5',t:'Fibra e saúde',ref:'Reynolds et al. · Lancet · 2019 · metanálise',doi:'10.1016/S0140-6736(18)31809-9',
+  idea:'25 a 29 g de fibra por dia é a faixa de maior proteção.',
+  b:['185 estudos prospectivos e 58 ensaios.','Mais fibra: 15 a 30% menos mortalidade, doença coronariana, AVC, diabetes tipo 2 e câncer colorretal.','A carnívora estrita tem zero fibra.'],
+  trap:'Parte é observacional. Mas é o principal argumento contra tirar planta para sempre.',
+  q:'Qual faixa de fibra deu mais proteção?',a:'25 a 29 g por dia.'},
+ {id:'c17',m:'m6',t:'Classificação da OMS',ref:'Bouvard et al. (IARC) · Lancet Oncol · 2015',doi:'10.1016/S1470-2045(15)00444-1',
+  idea:'Carne processada é a parte da carne com evidência mais forte de câncer.',
+  b:['Carne processada: grupo 1 (causa câncer em humanos, sobretudo colorretal).','Carne vermelha: grupo 2A (provavelmente causa).'],
+  trap:'O grupo mede a força da evidência, não o tamanho do risco. Por isso bacon e embutidos ficam fora do seu protocolo.',
+  q:'O grupo 1 da IARC diz que o risco é grande?',a:'Não. Diz que a evidência de que causa é forte; o tamanho do risco é outra pergunta.'},
+ {id:'c18',m:'m6',t:'O outro lado: NutriRECS',ref:'Johnston et al. · Ann Intern Med · 2019 · diretriz',doi:'10.7326/M19-1621',
+  idea:'Para o NutriRECS, a evidência contra a carne vermelha é de baixa certeza.',
+  b:['Painel de 14 membros de 7 países, 5 revisões sistemáticas, método GRADE.','Sugere que adultos mantenham o consumo atual de carne vermelha e processada.','Recomendação fraca, evidência de baixa certeza.'],
+  trap:'Foi muito criticado. Use para mostrar que a ciência discorda, não como "a carne foi liberada".',
+  q:'Como usar C17 e C18 juntos num conteúdo?',a:'Mostrando que a evidência é fraca nos dois sentidos, e que a processada é onde a cautela faz mais sentido.'}
+];
+const WEEKS=[
+ {n:1,d:'14 a 20/12',ids:['c01','c02','c03']},
+ {n:2,d:'21 a 27/12',ids:['c10','c04','c05']},
+ {n:3,d:'28/12 a 03/01',ids:['c06','c07','c08']},
+ {n:4,d:'04 a 10/01',ids:['c09','c11','c12']},
+ {n:5,d:'11 a 17/01',ids:['c13','c14','c15']},
+ {n:6,d:'18 a 24/01',ids:['c16','c17','c18']}
+];
+const COLN={g:'A favor',r:'Risco',b:'Mecanismo',p:'Limite',y:'Número'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={};F.forEach(f=>S[f.id]={status:'',nota:'',hl:[]});
+let uid=null;
+const LS='estudo-carnivora-v1';
+try{const o=JSON.parse(localStorage.getItem(LS)||'{}');for(const k in o)if(S[k])Object.assign(S[k],o[k])}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+
+function today(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+function curWeek(){const start=new Date(2026,11,14);const k=Math.floor((today()-start)/864e5/7);return Math.max(0,Math.min(5,k))}
+
+function txHTML(f){return `<div class="idea">${esc(f.idea)}</div><ul>${f.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="trap"><b>Cuidado ao interpretar:</b> ${esc(f.trap)}</div>`}
+function stLabel(s){return s==='v'?'Revisei':s==='l'?'Li':'Não li'}
+
+function render(){
+ const cw=curWeek(),open=new Set(WEEKS[cw].ids);
+ document.getElementById('mods').innerHTML=MODS.map((m,i)=>`<section class="mod" style="--mc:${m.cor}"><h2>${esc(m.nome)}<small>Módulo ${i+1}</small></h2>${
+  F.filter(f=>f.m===m.id).map(f=>`<details class="card" id="${f.id}" ${open.has(f.id)?'open':''}><summary><span class="code">${f.id.toUpperCase()}</span><h3>${esc(f.t)}</h3><span class="st" data-st="${f.id}">${stLabel(S[f.id].status)}</span></summary>
+  <div class="body"><p class="ref">${esc(f.ref)} · <a href="https://doi.org/${esc(f.doi)}" target="_blank" rel="noopener">Ler o original</a></p>
+  <div class="tx" data-tx="${f.id}"></div>
+  <div class="quiz"><div class="q">Cubra e responda: ${esc(f.q)}</div><div class="a">${esc(f.a)}</div><div class="row"><button class="b" data-show="${f.id}">Mostrar resposta</button></div></div>
+  <div class="notes"><label for="n-${f.id}">Minhas anotações · como isso aparece no meu protocolo</label><textarea id="n-${f.id}" data-note="${f.id}" placeholder="Escreva aqui…"></textarea><span class="saved" data-sv="${f.id}"></span></div>
+  <div class="row"><button class="b" data-set="${f.id}" data-v="l">Li</button><button class="b" data-set="${f.id}" data-v="v">Revisei</button></div></div></details>`).join('')}</section>`).join('');
+ F.forEach(f=>{paintTx(f.id);document.getElementById('n-'+f.id).value=S[f.id].nota||'';paintStatus(f.id)});
+ renderWeeks();progress();dump();
+}
+function renderWeeks(){const cw=curWeek();document.getElementById('weeks').innerHTML=WEEKS.map((w,i)=>`<button class="wk ${i===cw?'now':''}" data-wk="${i}"><h3>Semana ${w.n}</h3><small>${w.d}${i===cw?' · agora':''}</small><small>${w.ids.map(x=>x.toUpperCase()).join(' · ')}</small><div class="dots">${w.ids.map(x=>`<i class="${S[x].status}"></i>`).join('')}</div></button>`).join('')}
+function progress(){const n=F.filter(f=>S[f.id].status).length;document.getElementById('pbar').style.width=(n/F.length*100)+'%';document.getElementById('ptxt').textContent=n+'/'+F.length}
+function paintStatus(id){const s=S[id].status;document.querySelector(`[data-st="${id}"]`).textContent=stLabel(s);document.querySelector(`[data-st="${id}"]`).className='st '+s;
+ document.querySelectorAll(`[data-set="${id}"]`).forEach(b=>b.classList.toggle('on',b.dataset.v===s))}
+
+function paintTx(id){const el=document.querySelector(`[data-tx="${id}"]`);el.innerHTML=txHTML(F.find(f=>f.id===id));
+ S[id].hl.forEach((h,i)=>wrap(el,h.s,h.e,h.c,i))}
+function wrap(root,s,e,c,i){
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];let pos=0,n;
+ while(n=w.nextNode()){nodes.push([n,pos]);pos+=n.data.length}
+ for(const [node,p] of nodes){const a=Math.max(s,p),b=Math.min(e,p+node.data.length);if(a>=b)continue;
+  let t=node;if(a>p)t=t.splitText(a-p);if(b<p+node.data.length)t.splitText(b-a);
+  const m=document.createElement('mark');m.className='h-'+c;m.dataset.i=i;t.parentNode.insertBefore(m,t);m.appendChild(t)}
+}
+function offset(root,node,off){const r=document.createRange();r.selectNodeContents(root);r.setEnd(node,off);return r.toString().length}
+
+function dump(){let out='';F.forEach(f=>{const s=S[f.id];const txt=document.querySelector(`[data-tx="${f.id}"]`).textContent;
+ if(!s.hl.length&&!s.nota)return;out+=`${f.id.toUpperCase()} · ${f.t}\n`;
+ s.hl.forEach(h=>out+=`  [${COLN[h.c]}] ${txt.slice(h.s,h.e).trim()}\n`);if(s.nota)out+=`  Nota: ${s.nota}\n`;out+='\n'});
+ document.getElementById('dump').textContent=out||'Nada marcado ainda.'}
+
+const timers={};
+function persist(id){saveLocal();progress();renderWeeks();dump();
+ clearTimeout(timers[id]);timers[id]=setTimeout(async()=>{const sv=document.querySelector(`[data-sv="${id}"]`);
+  if(!uid){sv.textContent='Salvo neste aparelho';return}
+  const {error}=await supabase.from('study_progress').upsert({user_id:uid,ficha:id,status:S[id].status,nota:S[id].nota,hl:S[id].hl,updated_at:new Date().toISOString()});
+  sv.textContent=error?'Salvo neste aparelho (sem conexão)':'Salvo'},700)}
+
+/* marca-texto */
+const tool=document.getElementById('tool');let pend=null;
+function hideTool(){tool.style.display='none';pend=null}
+function showTool(rect,mode){tool.style.display='flex';[...tool.children].forEach(b=>b.style.display=(mode==='del')===(b.dataset.c==='del')?'':'none');
+ const w=tool.offsetWidth;let x=rect.left+rect.width/2-w/2;x=Math.max(8,Math.min(innerWidth-w-8,x));let y=rect.bottom+10;if(y>innerHeight-60)y=rect.top-56;tool.style.left=x+'px';tool.style.top=y+'px'}
+function checkSel(){const sel=getSelection();if(!sel.rangeCount||sel.isCollapsed){if(pend&&pend.t==='add')hideTool();return}
+ const r=sel.getRangeAt(0);const root=(r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer:r.commonAncestorContainer.parentNode).closest('.tx');if(!root)return;
+ const s=offset(root,r.startContainer,r.startOffset),e=offset(root,r.endContainer,r.endOffset);if(e-s<2)return;
+ pend={t:'add',id:root.dataset.tx,s,e};showTool(r.getBoundingClientRect(),'add')}
+let st;document.addEventListener('selectionchange',()=>{clearTimeout(st);st=setTimeout(checkSel,250)});
+document.addEventListener('mousedown',e=>{if(!tool.contains(e.target)&&!e.target.closest('mark'))hideTool()});
+tool.addEventListener('mousedown',e=>e.preventDefault());
+tool.addEventListener('click',e=>{const c=e.target.dataset.c;if(!c||!pend)return;const id=pend.id;
+ if(c==='del'){S[id].hl.splice(pend.i,1)}else{S[id].hl=S[id].hl.filter(h=>h.e<=pend.s||h.s>=pend.e);S[id].hl.push({s:pend.s,e:pend.e,c});S[id].hl.sort((a,b)=>a.s-b.s)}
+ getSelection().removeAllRanges();paintTx(id);hideTool();persist(id)});
+
+document.addEventListener('click',e=>{const t=e.target;
+ const m=t.closest('.tx mark');if(m&&getSelection().isCollapsed){pend={t:'del',id:m.closest('.tx').dataset.tx,i:+m.dataset.i};showTool(m.getBoundingClientRect(),'del');return}
+ if(t.dataset.show){const q=t.closest('.quiz');q.classList.toggle('open');t.textContent=q.classList.contains('open')?'Esconder resposta':'Mostrar resposta'}
+ if(t.dataset.set){const id=t.dataset.set;S[id].status=S[id].status===t.dataset.v?'':t.dataset.v;paintStatus(id);persist(id)}
+ const wk=t.closest('[data-wk]');if(wk){const ids=WEEKS[+wk.dataset.wk].ids;ids.forEach(x=>document.getElementById(x).open=true);document.getElementById(ids[0]).scrollIntoView({behavior:'smooth',block:'start'})}
+});
+document.addEventListener('input',e=>{const id=e.target.dataset.note;if(!id)return;S[id].nota=e.target.value;document.querySelector(`[data-sv="${id}"]`).textContent='Salvando…';persist(id)});
+addEventListener('scroll',hideTool,{passive:true});
+
+document.getElementById('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById('dump').textContent);document.getElementById('copied').textContent='Copiado'}catch(e){document.getElementById('copied').textContent='Selecione o texto abaixo e copie'}});
+
+function goHash(){const h=location.hash.slice(1);const el=h&&document.getElementById(h);if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView({block:'start'})}}
+addEventListener('hashchange',goHash);
+
+render();goHash();
+const sync=document.getElementById('sync');
+(async()=>{const {data:{session}}=await supabase.auth.getSession();
+ if(!session){location.href='/admin/#/login';return}
+ const {data,error}=await supabase.from('study_progress').select('ficha,status,nota,hl').eq('user_id',session.user.id);
+ if(error){sync.textContent='Salvando só neste aparelho (falta rodar o SQL 0051)';return}
+ uid=session.user.id;
+ data.forEach(v=>{if(!S[v.ficha])return;S[v.ficha]={status:v.status||'',nota:v.nota||'',hl:Array.isArray(v.hl)?v.hl.map(h=>({s:+h.s,e:+h.e,c:'grbpy'.includes(h.c)?h.c:'y'})):[]}});
+ const local=(()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return{}}})();
+ const have=new Set(data.map(v=>v.ficha));
+ for(const k in local){if(S[k]&&!have.has(k)&&(local[k].nota||local[k].status||(local[k].hl||[]).length)){S[k]=local[k];persist(k)}}
+ saveLocal();
+ const focused=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.note;
+ F.forEach(f=>{paintTx(f.id);paintStatus(f.id);if(f.id!==focused)document.getElementById('n-'+f.id).value=S[f.id].nota});
+ progress();renderWeeks();dump();sync.textContent='Sincronizado: celular, iPad e computador'})();
+}
+</script>
+</body>
+</html>

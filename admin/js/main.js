@@ -39,6 +39,7 @@ const NAV_ITEMS = [
   { path: '/biblioteca', label: 'Biblioteca' },
   { path: '/lista-espera', label: 'Lista de espera' },
   { path: '/plano50', label: 'Plano 50' },
+  { href: '/admin/estudo/', label: 'Estudo' },
 ];
 
 function renderShell(activePath, contentHtmlOrRenderer) {
@@ -47,7 +48,7 @@ function renderShell(activePath, contentHtmlOrRenderer) {
   root.innerHTML = `
     <div class="admin-shell">
       <div class="admin-nav">
-        ${NAV_ITEMS.map(item => `<a href="#${item.path}" class="${activePath.startsWith(item.path) ? 'active' : ''}">${item.label}</a>`).join('')}
+        ${NAV_ITEMS.map(item => item.href ? `<a href="${item.href}">${item.label}</a>` : `<a href="#${item.path}" class="${activePath.startsWith(item.path) ? 'active' : ''}">${item.label}</a>`).join('')}
         ${showPushBtn ? `<a href="#" id="admin-enable-push" style="flex:0 0 auto;padding:14px 12px;">🔔</a>` : ''}
         <a href="#" id="admin-logout" style="flex:0 0 auto;padding:14px 16px;">Sair</a>
       </div>
