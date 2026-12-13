@@ -18,6 +18,8 @@ function readingFor(test, r, score) {
   return test.crit[score];
 }
 
+const rows = (list) => Array.from({ length: Math.ceil(list.length / 2) }, (_, i) => list.slice(i * 2, i * 2 + 2));
+
 function testCard(t, cur, prev, esc) {
   const r = cur.results[t.key] || {}, score = cur.summary.scores[t.key];
   const a = FT.asymmetry(t, r);
@@ -51,9 +53,9 @@ export function buildFunctionalReport({ current, previous = null, names = {}, es
   const priorities = plan.priorities.length
     ? `<ol class="ft-r-prio">${plan.priorities.map(p => `<li><b>${esc(p.label)}</b> · nota ${p.score}${p.asym ? ` · lado ${p.asym.weak} mais fraco` : ''}</li>`).join('')}</ol>` : '';
   const block = plan.block.length ? `
-    <div class="report-section-title ft-r-sub">Bloco corretivo (5-8 min no começo do treino)</div>
-    <table class="ft-r-table"><tbody>${plan.block.map(e => `<tr><td><span class="ft-r-tag ${e.kind}">${e.kind === 'mob' ? 'mobilidade' : 'corretivo'}</span></td><td><b>${nm(e.id)}</b>${e.tip ? `<div class="ft-r-tip">${esc(e.tip)}${e.weak ? ` Lado ${e.weak} mais fraco: comece por ele.` : ''}</div>` : ''}</td><td class="ft-r-sr">${e.sets}×${esc(e.reps)}</td></tr>`).join('')}</tbody></table>
-    <p class="ft-r-hint">Primeiro mobilidade, depois estabilidade. Reavalie depois de um bloco de 4 a 6 semanas para ver se as notas subiram.</p>`
+    <div class="report-block"><div class="report-section-title ft-r-sub">Bloco corretivo (5-8 min no começo do treino)</div>
+    <table class="ft-r-table"><tbody>${plan.block.map(e => `<tr><td><span class="ft-r-tag ${e.kind}">${e.kind === 'mob' ? 'mobilidade' : 'corretivo'}</span></td><td><b>${nm(e.id)}</b>${e.tip ? `<div class="ft-r-tip">${esc(e.tip)}${e.weak ? ` Lado ${e.weak} mais fraco (${esc(FT.TEST_BY_KEY[e.test].label.toLowerCase())}): comece por ele.` : ''}</div>` : ''}</td><td class="ft-r-sr">${e.sets}×${esc(e.reps)}</td></tr>`).join('')}</tbody></table>
+    <p class="ft-r-hint">Primeiro mobilidade, depois estabilidade. Reavalie depois de um bloco de 4 a 6 semanas para ver se as notas subiram.</p></div>`
     : (s.complete && !s.pains.length ? '<p class="ft-r-hint">Todos os padrões com nota 3: mantenha o treino e reavalie quando precisar.</p>' : '');
 
   return `
@@ -68,9 +70,9 @@ export function buildFunctionalReport({ current, previous = null, names = {}, es
       </div>
     </div>
     <div class="ft-r-legend"><span style="background:${SCORE_COLORS[0]}"></span>0 dor <span style="background:${SCORE_COLORS[1]}"></span>1 não completa <span style="background:${SCORE_COLORS[2]}"></span>2 com compensação <span style="background:${SCORE_COLORS[3]}"></span>3 correto</div>
-    <div class="ft-r-grid">${FT.TESTS.map(t => testCard(t, cur, prev, esc)).join('')}</div>
+    <div class="ft-r-grid">${rows(FT.TESTS.map(t => testCard(t, cur, prev, esc))).map(r => `<div class="ft-r-row">${r.join('')}</div>`).join('')}</div>
     ${plan.alerts.map(a => `<div class="ft-r-alert ${a.type}">${a.type === 'dor' ? '⚠️' : '↔'} ${esc(a.text)}</div>`).join('')}
-    ${plan.priorities.length ? `<div class="report-section-title ft-r-sub">O que corrigir primeiro</div>${priorities}` : ''}
+    ${plan.priorities.length ? `<div class="report-block"><div class="report-section-title ft-r-sub">O que corrigir primeiro</div>${priorities}</div>` : ''}
     ${block}
     ${current.general_note ? `<p class="report-postural-general">${esc(current.general_note)}</p>` : ''}
     <p class="ft-r-foot">Triagem de movimento em 7 padrões (nota 0 a 3, vale o pior lado). Indica o que treinar; sozinha não prevê lesão e não é diagnóstico. Base: Cook et al., 2006; Moran et al., 2017.</p>`;

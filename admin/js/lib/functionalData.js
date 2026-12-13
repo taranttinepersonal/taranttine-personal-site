@@ -1,5 +1,6 @@
 // Leitura e gravação do teste funcional e da inclusão dos corretivos na ficha (regras puras em app/js/lib/functionalTest.js).
 import { supabase } from '../../../app/js/supabaseClient.js';
+import { TEST_BY_KEY } from '../../../app/js/lib/functionalTest.js';
 
 const must = ({ data, error }) => { if (error) throw error; return data; };
 export const isMissingFunctional = (e) => !!e && (['42P01', 'PGRST205'].includes(e.code) || /functional_assessments/.test(e.message || ''));
@@ -38,7 +39,7 @@ export async function addToProgram(clientId, block) {
     const rows = block.map((e, i) => ({
       section_id: sec.id, workout_day_id: day.id, exercise_id: e.id, sets: e.sets, reps: e.reps, rest_seconds: 30,
       method: e.kind === 'mob' ? 'Mobilidade' : 'Corretivo', display_group: e.kind === 'mob' ? 'Mobilidade corretiva' : 'Mobilidade e corretivos',
-      tip: [e.tip, e.weak ? `Lado ${e.weak} mais fraco: comece por ele e faça 1 série extra.` : ''].filter(Boolean).join(' ') || null, sort_order: i + 1,
+      tip: [e.tip, e.weak ? `Lado ${e.weak} mais fraco (${TEST_BY_KEY[e.test].label.toLowerCase()}): comece por ele e faça 1 série extra.` : ''].filter(Boolean).join(' ') || null, sort_order: i + 1,
     }));
     must(await supabase.from('workout_exercises').insert(rows).select('id'));
   }

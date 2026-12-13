@@ -48,13 +48,12 @@ export const FIGURES = {
 
   // vista de costas
   ombro: frame(`${floor()}
-    ${head(120, 24)}
-    ${line([[98, 48], [142, 48]])} ${line([[120, 48], [120, 98]])}
-    ${line([[106, 98], [134, 98]])} ${line([[110, 98], [108, 126]])} ${line([[130, 98], [132, 126]])}
-    ${line([[142, 48], [160, 30], [150, 44], [124, 70]])}
-    ${line([[98, 48], [82, 76], [112, 74]])}
-    <circle cx="123" cy="71" r="6" fill="${C.panel}" stroke="${C.gold}" stroke-width="3"/><circle cx="113" cy="74" r="6" fill="${C.panel}" stroke="${C.gold}" stroke-width="3"/>
-    ${line([[113, 88], [123, 88]], { c: C.gold, w: 1.6 })}`, 'Mobilidade de ombro: punhos fechados a até uma mão de distância, nas costas'),
+    ${head(120, 22)}
+    ${line([[99, 44], [141, 44], [130, 90], [110, 90], [99, 44]], { w: 3.4 })}
+    ${line([[112, 90], [106, 126]])} ${line([[128, 90], [134, 126]])}
+    ${line([[141, 44], [160, 24], [126, 58]], { c: C.body, w: 4 })}
+    ${line([[99, 44], [82, 74], [112, 68]], { c: C.body, w: 4 })}
+    <circle cx="124" cy="59" r="6" fill="${C.panel}" stroke="${C.gold}" stroke-width="3"/><circle cx="115" cy="68" r="6" fill="${C.panel}" stroke="${C.gold}" stroke-width="3"/>`, 'Mobilidade de ombro, vista de costas: um braço por cima e outro por baixo, punhos a até uma mão de distância'),
 
   // vista lateral, deitado, cabeça à esquerda
   slr: frame(`${floor(14, 226, 118)}

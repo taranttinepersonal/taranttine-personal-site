@@ -184,6 +184,10 @@ export async function renderReport(main, clientId) {
     </div>
   `;
 
+  // data do cabeçalho: a avaliação mais recente que entra no relatório
+  const reportDate = [latest, skinfoldCurrent, bioCurrent, posturalLatest, levelCurrent, functionalCurrent]
+    .map(x => x?.recorded_at).filter(Boolean).sort().pop() || new Date().toISOString().slice(0, 10);
+
   main.innerHTML = `
     <div class="admin-header no-print">
       <div class="admin-title">${escapeHtml(profile?.full_name || '')} · Relatório de Avaliação</div>
@@ -205,7 +209,7 @@ export async function renderReport(main, clientId) {
       <div class="report-client-row">
         <div><span class="report-label">Cliente</span><span class="report-value">${escapeHtml(profile?.full_name || '—')}</span></div>
         <div><span class="report-label">Idade</span><span class="report-value">${age != null ? age + ' anos' : '—'}</span></div>
-        <div><span class="report-label">Data</span><span class="report-value">${formatDate(latest?.recorded_at) || formatDate(new Date().toISOString().slice(0, 10))}</span></div>
+        <div><span class="report-label">Data</span><span class="report-value">${formatDate(reportDate)}</span></div>
       </div>
 
       ${anamneseLatest?.respostas?.['Objetivo principal'] ? `
@@ -213,38 +217,38 @@ export async function renderReport(main, clientId) {
       ` : ''}
 
       ${hasComposition ? `
-      <div class="report-section-title">Composição Corporal</div>
+      <div class="report-block"><div class="report-section-title">Composição Corporal</div>
       <div class="report-bars">
         ${renderDeltaBar('Peso', latest?.weight_kg, previous?.weight_kg, 'kg')}
         ${renderDeltaBar('% Gordura', latest?.body_fat_pct, previous?.body_fat_pct, '%')}
-      </div>
+      </div></div>
       ${renderMultiTrendChart([{ label: 'Peso', color: CHART_COLORS[0], points: weightSeries }], 'kg', 'Evolução — Peso')}
       ${renderMultiTrendChart([{ label: '% Gordura', color: CHART_COLORS[1], points: bodyFatSeries }], '%', 'Evolução — % Gordura')}
       ` : ''}
 
       ${hasMeasurements ? `
-      <div class="report-section-title">Medidas</div>
+      <div class="report-block"><div class="report-section-title">Medidas</div>
       <div class="report-bars">
         ${MEASUREMENT_FIELDS.map(f => renderDeltaBar(
           f.label, latest?.measurements?.[f.key], previous?.measurements?.[f.key], '',
         )).join('')}
-      </div>
+      </div></div>
       ${renderMultiTrendChart(measurementSeries, 'cm', 'Evolução — Medidas')}
       ` : ''}
 
       ${skinfoldResultCurrent ? `
-        <div class="report-section-title">Composição Corporal — Dobras Cutâneas (Pollock 7 pontos)</div>
+        <div class="report-block"><div class="report-section-title">Composição Corporal — Dobras Cutâneas (Pollock 7 pontos)</div>
         <div class="report-bars">
           ${renderDeltaBar('Soma das dobras', skinfoldCurrent.sum, skinfoldPrevious?.sum, 'mm')}
           ${renderDeltaBar('% Gordura (dobras)', skinfoldResultCurrent.bodyFatPct, skinfoldResultPrevious?.bodyFatPct, '%')}
         </div>
-        ${skinfoldCurrent.general_note ? `<p class="report-postural-general">${escapeHtml(skinfoldCurrent.general_note)}</p>` : ''}
-        ${renderMultiTrendChart([{ label: 'Soma das dobras', color: CHART_COLORS[2], points: skinfoldSumSeries }], 'mm', 'Evolução — Soma das Dobras')}
+        ${skinfoldCurrent.general_note ? `<p class="report-postural-general">${escapeHtml(skinfoldCurrent.general_note)}</p>` : ''}</div>
+      ${renderMultiTrendChart([{ label: 'Soma das dobras', color: CHART_COLORS[2], points: skinfoldSumSeries }], 'mm', 'Evolução — Soma das Dobras')}
         ${renderMultiTrendChart([{ label: '% Gordura (dobras)', color: CHART_COLORS[3], points: skinfoldFatSeries }], '%', 'Evolução — % Gordura (dobras)')}
       ` : ''}
 
       ${bioCurrent ? `
-        <div class="report-section-title">Composição Corporal — Bioimpedância</div>
+        <div class="report-block"><div class="report-section-title">Composição Corporal — Bioimpedância</div>
         <div class="report-bars">
           ${BIOIMPEDANCE_FIELDS.map(f => renderDeltaBar(f.label, bioCurrent[f.key], bioPrevious?.[f.key], f.unit)).join('')}
         </div>
@@ -253,8 +257,8 @@ export async function renderReport(main, clientId) {
           const c = comparability(bioCurrent.condicoes, bioPrevious.condicoes);
           if (c.ok === null) return '';
           return `<p class="report-postural-general">${c.ok ? '✅ As duas últimas medidas foram feitas com o mesmo preparo: a comparação é confiável.' : `⚠️ Compare com cuidado: ${escapeHtml(c.reasons.join(', '))}.`} A bioimpedância varia 1 a 2 pontos de % de gordura entre medidas; o que vale é a tendência.</p>`;
-        })() : ''}
-        ${bioSeries.map((s, i) => renderMultiTrendChart(
+        })() : ''}</div>
+      ${bioSeries.map((s, i) => renderMultiTrendChart(
           [{ label: s.field.label, color: CHART_COLORS[i % CHART_COLORS.length], points: s.points }],
           s.field.unit, `Evolução — ${s.field.label}`,
         )).join('')}
@@ -303,7 +307,7 @@ export async function renderReport(main, clientId) {
       ` : `<p class="report-empty">Nenhuma avaliação postural registrada ainda.</p>`}
 
       ${levelCurrent ? `
-        <div class="report-section-title">Nível de Treinamento</div>
+        <div class="report-block"><div class="report-section-title">Nível de Treinamento</div>
         <div class="report-bars">
           <div class="report-bar-item">
             <div class="report-bar-label">
@@ -312,8 +316,8 @@ export async function renderReport(main, clientId) {
             </div>
           </div>
           ${renderDeltaBar('Score', levelCurrent.score_final, levelPrevious?.score_final, '')}
-        </div>
-        ${(() => {
+        </div></div>
+      ${(() => {
           const radar = buildRadarChart(levelForcaAxes);
           return radar ? `
             <div class="report-section-title" style="font-size:12px;margin:14px 0 4px;">Perfil de Força Relativa</div>
@@ -596,7 +600,7 @@ function collectSafeBreakpoints(root) {
   const rootTop = root.getBoundingClientRect().top;
   const selector = [
     '.report-header', '.report-client-row', '.report-section-title',
-    '.report-bar-item', '.report-photo', '.postural-grid-photo', '.ft-r-summary', '.ft-r-card', '.ft-r-alert', '.ft-r-prio', '.ft-r-table tr', '.ft-r-foot',
+    '.report-bar-item', '.report-photo', '.postural-grid-photo', '.report-block', '.ft-r-summary', '.ft-r-row', '.ft-r-alert', '.ft-r-prio', '.ft-r-table tr', '.ft-r-foot',
     '.report-chart', '.report-postural-row', '.report-postural-general',
     '.report-postural-date', '.report-footer',
   ].join(', ');

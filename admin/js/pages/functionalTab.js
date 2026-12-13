@@ -71,7 +71,7 @@ export async function mountFunctionalTab(root, { clientId, clientName }) {
     const ids = [...new Set(plan.block.concat(plan.priorities.flatMap(p => [...p.mob, ...p.cor])).map(e => e.id))].filter(id => !state.names[id]);
     if (ids.length) { try { Object.assign(state.names, await D.loadExerciseNames(ids)); } catch (e) { console.error(e); } }
   }
-  const exLine = (e) => `<li><b>${esc(nameOf(e.id))}</b> · ${e.sets}×${esc(e.reps)}${e.tip ? `<div class="admin-row-sub">${esc(e.tip)}${e.weak ? ` <b>Lado ${e.weak} mais fraco: comece por ele e faça +1 série.</b>` : ''}</div>` : ''}</li>`;
+  const exLine = (e) => `<li><b>${esc(nameOf(e.id))}</b> · ${e.sets}×${esc(e.reps)}${e.tip ? `<div class="admin-row-sub">${esc(e.tip)}${e.weak ? ` <b>Lado ${e.weak} mais fraco (${esc(FT.TEST_BY_KEY[e.test].label.toLowerCase())}): comece por ele e faça +1 série.</b>` : ''}</div>` : ''}</li>`;
   // avaliação salva mais recente, anterior à data que está na tela (pra mostrar a evolução)
   function previous() {
     const date = (q('#ft-date')?.value) || state.date;

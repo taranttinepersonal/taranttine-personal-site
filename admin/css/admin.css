@@ -709,8 +709,12 @@
 .ft-r-hint { font-size: 12px; color: var(--report-muted); margin-top: 3px; }
 .ft-r-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 11px; color: var(--report-muted); margin-bottom: 12px; }
 .ft-r-legend span { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: -6px; }
-.ft-r-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.ft-r-card { break-inside: avoid; page-break-inside: avoid; display: flex; flex-direction: column; gap: 6px; }
+.report-block { break-inside: avoid; page-break-inside: avoid; }
+.report-doc .report-block > .report-section-title:first-of-type { margin-top: 22px; }
+/* linhas de 2 cartões em "inline": o Safari ignora break-inside em grade, mas nunca parte uma linha ao meio */
+.ft-r-row { display: block; margin-bottom: 14px; break-inside: avoid; page-break-inside: avoid; }
+.ft-r-card { display: inline-flex; flex-direction: column; gap: 6px; vertical-align: top; width: calc(50% - 7px); break-inside: avoid; page-break-inside: avoid; }
+.ft-r-card + .ft-r-card { margin-left: 14px; }
 .ft-fig { width: 100%; height: auto; display: block; }
 .ft-r-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 2px; }
 .ft-r-name { font-weight: 700; font-size: 13.5px; color: var(--report-text); }
@@ -732,4 +736,4 @@
 .ft-r-tag.mob { background: #c8a864; } .ft-r-tag.cor { background: #3fa67a; }
 .ft-r-tip { font-size: 11.5px; color: var(--report-muted); margin-top: 2px; }
 .ft-r-foot { font-size: 10.5px; color: var(--report-muted); margin-top: 14px; font-style: italic; }
-@media (max-width: 560px) { .ft-r-grid { grid-template-columns: 1fr; } .ft-r-total b { font-size: 44px; } }
+@media screen and (max-width: 560px) { .ft-r-card { width: 100%; margin-bottom: 14px; } .ft-r-card + .ft-r-card { margin-left: 0; } .ft-r-row { margin-bottom: 0; } .ft-r-total b { font-size: 44px; } }
