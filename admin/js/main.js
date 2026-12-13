@@ -9,6 +9,7 @@ import { renderDiet } from './pages/diet.js';
 import { renderProgress } from './pages/progress.js';
 import { renderNutritionHistory } from './pages/nutritionHistory.js';
 import { renderLabs } from './pages/labs.js';
+import { renderDiaryAdmin } from './pages/diario.js';
 import { renderPrescription } from './pages/prescription.js';
 import { renderLibrary } from './pages/library.js';
 import { renderCheckins } from './pages/checkins.js';
@@ -185,6 +186,7 @@ async function handleDynamicRoutes() {
   const avaliacaoMatch = hash.match(/^\/cliente\/([^/]+)\/avaliacao$/);
   const relatorioMatch = hash.match(/^\/cliente\/([^/]+)\/relatorio$/);
   const examesMatch = hash.match(/^\/cliente\/([^/]+)\/exames$/);
+  const diarioMatch = hash.match(/^\/cliente\/([^/]+)\/diario$/);
   const anamneseMatch = hash.match(/^\/cliente\/([^/]+)\/anamnese\/([^/]+)$/);
   const presencialMatch = hash.match(/^\/presencial\/([^/]+)$/);
   if (presencialMatch) {
@@ -219,6 +221,10 @@ async function handleDynamicRoutes() {
     if (!(await requireTrainer())) return;
     const main = renderShell('/clientes');
     renderAssessment(main, avaliacaoMatch[1]);
+  } else if (diarioMatch) {
+    if (!(await requireTrainer())) return;
+    const main = renderShell('/clientes');
+    renderDiaryAdmin(main, diarioMatch[1]);
   } else if (examesMatch) {
     if (!(await requireTrainer())) return;
     const main = renderShell('/clientes');

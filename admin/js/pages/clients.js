@@ -11,7 +11,7 @@ export async function renderClients(main) {
 
   const { data: clients, error } = await supabase
     .from('profiles')
-    .select('id, full_name, phone, active, birth_date')
+    .select('id, full_name, phone, active, birth_date, diario')
     .eq('role', 'client')
     .order('full_name');
 
@@ -68,6 +68,7 @@ export async function renderClients(main) {
           <a class="admin-btn" href="#/cliente/${c.id}/dieta">Dieta</a>
           <a class="admin-btn" href="#/cliente/${c.id}/nutricao">Nutrição</a>
           <a class="admin-btn" href="#/cliente/${c.id}/prescricao">Prescrição</a>
+          ${c.diario ? `<a class="admin-btn" href="#/cliente/${c.id}/diario">📓 Diário</a>` : ''}
           <a class="admin-btn" href="#/cliente/${c.id}/evolucao">Evolução</a>
           <a class="admin-btn" href="#/cliente/${c.id}/avaliacao">Avaliação</a>
           <a class="admin-btn" href="#/cliente/${c.id}/relatorio">Relatório</a>

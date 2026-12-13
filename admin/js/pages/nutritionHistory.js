@@ -218,7 +218,8 @@ async function mountDiarioCard(el, clientId) {
     <div class="admin-section-title" style="margin-top:0;">📓 Diário do dia a dia</div>
     <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" id="diario-on" ${prof?.diario ? 'checked' : ''} style="width:auto;margin:0;"> Mostrar a aba Diário no app deste aluno</label>
     <div class="admin-msg" id="diario-msg"></div>
-    ${prof?.diario ? `<div class="admin-row-sub" style="margin-top:8px;">${line(7)}</div><div class="admin-row-sub">${line(30)}</div>` : ''}
+    ${prof?.diario ? `<div class="admin-row-sub" style="margin-top:8px;">${line(7)}</div><div class="admin-row-sub">${line(30)}</div>
+    <a class="admin-btn primary" href="#/cliente/${clientId}/diario" style="margin-top:10px;display:inline-block;">📓 Abrir diário</a>` : ''}
   </div>`;
   el.querySelector('#diario-on').addEventListener('change', async (e) => {
     const { error: err } = await supabase.from('profiles').update({ diario: e.target.checked }).eq('id', clientId);
