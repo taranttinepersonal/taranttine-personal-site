@@ -11,6 +11,7 @@ import { QUESTIONS as CK_QUESTIONS, fetchCheckins, flagsOf, answerText } from '.
 import { screen, screeningHtml } from '../../../app/js/lib/screening.js';
 import { fetchConsent, CONSENT_VERSION } from '../../../app/js/lib/consent.js';
 import { mountCycleCard } from './nutritionCycle.js';
+import { fetchDiary, summarize } from '../../../app/js/lib/diario.js';
 import { fetchLabs, latestByCode, statusOf } from '../../../app/js/lib/labs.js';
 
 export async function renderNutritionHistory(main, clientId) {
@@ -44,6 +45,7 @@ export async function renderNutritionHistory(main, clientId) {
     }), escapeHtml)}
     ${renderLabsSummary(clientId, labs)}
     <div id="cycle-card"></div>
+    <div id="diario-card"></div>
     <div class="admin-card"><div class="admin-row-sub" style="margin:0;">🔒 Termo LGPD (versão ${CONSENT_VERSION}): ${consent
       ? `<b>aceito em ${new Date(consent.aceito_em).toLocaleDateString('pt-BR')}</b> · IA para estimar refeições: <b>${consent.uso_ia ? 'autorizada' : 'não autorizada'}</b> · IA para ler exames: <b>${consent.uso_ia_exames ? 'autorizada' : 'não autorizada'}</b>`
       : '<b style="color:#e17055;">ainda não aceito</b> — o aluno vê o termo antes da anamnese e do check-in.'}</div></div>
@@ -61,6 +63,7 @@ export async function renderNutritionHistory(main, clientId) {
   `;
 
   mountCycleCard(document.getElementById('cycle-card'), clientId);
+  mountDiarioCard(document.getElementById('diario-card'), clientId);
   const body = document.getElementById('nutri-history-body');
   const buttons = main.querySelectorAll('[data-days]');
 
@@ -198,6 +201,31 @@ function renderLabsSummary(clientId, labs) {
     <div><div class="admin-section-title" style="margin:0;">🧪 Exames</div>
     <div class="admin-row-sub">${labs.length ? `${latest.length} exame(s) registrados · último em ${new Date(last + 'T00:00:00').toLocaleDateString('pt-BR')} · <b>${alt}</b> fora da referência` : 'Nenhum exame registrado. O aluno também pode lançar pelo app.'}</div></div>
     <a class="admin-btn primary" href="#/cliente/${clientId}/exames">Abrir exames</a></div>`;
+}
+
+// Diário do aluno: liga/desliga a aba no app e mostra o resumo de 7 e 30 dias.
+async function mountDiarioCard(el, clientId) {
+  const [{ data: prof, error }, rows] = await Promise.all([
+    supabase.from('profiles').select('diario').eq('id', clientId).maybeSingle(),
+    fetchDiary(clientId, 30),
+  ]);
+  if (error) { el.innerHTML = `<div class="admin-card"><div class="admin-section-title" style="margin-top:0;">📓 Diário</div><div class="admin-row-sub">Rode o comando do banco 0050 no Supabase para ativar o diário.</div></div>`; return; }
+  const n = v => (v == null ? '—' : v.toFixed(1).replace('.', ','));
+  const line = (d) => { const s = summarize(rows || [], d); return s.dias
+    ? `${d} dias: <b>${s.dias}</b> registrados · base animal 80%+ em ${s.baseAnimal80} · doces ${s.doces} · treinos ${s.treinos} · jejum noturno médio ${s.jejumMedio == null ? '—' : n(s.jejumMedio) + ' h'} · força ${n(s.forcaJejumLongo)} (jejum 16 h+) × ${n(s.forcaOutros)} (outros) · energia ${n(s.energia)} · sono ${s.sono_h == null ? '—' : n(s.sono_h) + ' h'}`
+    : `${d} dias: nenhum registro.`; };
+  el.innerHTML = `<div class="admin-card">
+    <div class="admin-section-title" style="margin-top:0;">📓 Diário do dia a dia</div>
+    <label style="display:flex;align-items:center;gap:8px;"><input type="checkbox" id="diario-on" ${prof?.diario ? 'checked' : ''} style="width:auto;margin:0;"> Mostrar a aba Diário no app deste aluno</label>
+    <div class="admin-msg" id="diario-msg"></div>
+    ${prof?.diario ? `<div class="admin-row-sub" style="margin-top:8px;">${line(7)}</div><div class="admin-row-sub">${line(30)}</div>` : ''}
+  </div>`;
+  el.querySelector('#diario-on').addEventListener('change', async (e) => {
+    const { error: err } = await supabase.from('profiles').update({ diario: e.target.checked }).eq('id', clientId);
+    const msg = el.querySelector('#diario-msg');
+    if (err) { e.target.checked = !e.target.checked; msg.className = 'admin-msg error'; msg.textContent = 'Não consegui salvar.'; return; }
+    mountDiarioCard(el, clientId);
+  });
 }
 
 function renderCheckinHistory(checkins) {

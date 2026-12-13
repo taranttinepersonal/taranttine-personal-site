@@ -11,6 +11,7 @@ import { renderAnamneseNutri } from './pages/anamneseNutri.js';
 import { renderCheckin } from './pages/checkin.js';
 import { renderTermo } from './pages/termo.js';
 import { renderExames } from './pages/exames.js';
+import { renderDiario } from './pages/diario.js';
 import { plano50Gate } from './lib/plano50.js';
 import { renderPlano50Inicio, renderPlano50Hold, renderPlano50Expirado } from './pages/plano50.js';
 
@@ -102,6 +103,12 @@ route('/anamnese-nutricional', async () => {
   const session = await getSession();
   if (!session) return navigate('/login');
   renderAnamneseNutri(session);
+});
+
+route('/diario', async () => {
+  const session = await getSession();
+  if (!session) return navigate('/login');
+  renderDiario(session);
 });
 
 route('/exames', async () => {

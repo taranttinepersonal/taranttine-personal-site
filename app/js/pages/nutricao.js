@@ -7,6 +7,7 @@ import { fetchNutritionConsult, fetchNutritionAnamneses } from '../lib/nutrition
 import { fetchCheckins, weekStart } from '../lib/checkin.js';
 import { fetchVisibleDiet } from '../lib/diet.js';
 import { fetchConsent } from '../lib/consent.js';
+import { fetchDiaryEnabled } from '../lib/diario.js';
 import { fetchDailyHistory, fetchWeightSeries, summarizeHistory, renderHistoryHtml, localISO } from '../lib/nutritionHistory.js';
 import { buildTrendChart } from '../lib/chart.js';
 
@@ -23,11 +24,12 @@ export async function renderNutricao(session) {
 
   const clientId = session.user.id;
   const dateISO = todayISO();
-  const [target, entries, diet, bodyComp, anamneseHints, nutritionConsult, nutriAnamneses, lastCheckins, consent] = await Promise.all([
+  const [target, entries, diet, bodyComp, anamneseHints, nutritionConsult, nutriAnamneses, lastCheckins, consent, diarioOn] = await Promise.all([
     fetchTarget(clientId), fetchEntriesForDate(clientId, dateISO), fetchVisibleDiet(clientId),
     fetchBodyComposition(clientId), fetchAnamneseHints(clientId),
     fetchNutritionConsult(clientId), fetchNutritionAnamneses(clientId), fetchCheckins(clientId, 1),
     fetchConsent(clientId),
+    fetchDiaryEnabled(clientId),
   ]);
   const usaIa = !!consent?.uso_ia;
 
@@ -54,6 +56,7 @@ export async function renderNutricao(session) {
       <button class="logout-link" id="logout-btn" style="margin-left:12px;">Sair</button>
     </div>
     <div class="main">
+      ${diarioOn ? renderDiarioCard() : ''}
       ${nutritionConsult && !consent ? renderConsentCard() : ''}
       ${nutritionConsult && consent ? renderCheckinCard(lastCheckins[0]) : ''}
       ${nutritionConsult && consent ? renderAnamneseNutriCard(nutriAnamneses.etapa1) : ''}
@@ -381,6 +384,16 @@ function wireManualForm(clientId, session) {
       btn.disabled = false;
     }
   });
+}
+
+function renderDiarioCard() {
+  return `
+    <div class="ex-card" style="border-color:var(--green);">
+      <div class="ex-name" style="margin-bottom:4px;">📓 Diário</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;line-height:1.45;">Registre o seu dia: alimentação, jejum, treino, trabalho e bem-estar. Leva 1 minuto.</div>
+      <button class="logout-link" onclick="window.location.hash='/diario'" style="font-weight:700;color:var(--green);">👉 Abrir o diário de hoje</button>
+    </div>
+  `;
 }
 
 function renderExamesCard() {
