@@ -1,5 +1,6 @@
 import * as A from '../../../app/js/lib/agenda.js';
 import * as D from '../lib/agendaData.js';
+import { TRIP_MAX_DAYS, TRIP_MAX_PER_YEAR, daysBetween, tripsInYear } from '../../../app/js/lib/packageCycle.js';
 
 const MIGRATION_MSG = `<div class="admin-empty">Falta rodar a migração <b>0043</b> (agenda) no Supabase (SQL Editor) pra liberar a agenda.</div>`;
 const REMIND_OPTIONS = [['', 'Aviso padrão (30 min antes; lembrete na hora)'], ['-1', 'Sem aviso'], ['0', 'Na hora'], ['10', '10 min antes'], ['30', '30 min antes'], ['60', '1 h antes'], ['120', '2 h antes'], ['1440', '1 dia antes']];
@@ -257,6 +258,12 @@ export async function renderAgenda(main) {
       q('#t-save').addEventListener('click', async () => {
         if (!targets.length) { q('#t-msg').textContent = 'Nada para marcar neste período.'; q('#t-msg').classList.add('error'); return; }
         try {
+          // regra do pacote de aulas: viagem de no máximo 7 dias, 2 vezes por ano (aviso, você decide)
+          const from = q('#t-from').value, to = q('#t-to').value;
+          if (daysBetween(from, to) + 1 > TRIP_MAX_DAYS && !confirm(`Essa viagem tem ${daysBetween(from, to) + 1} dias. A regra é de no máximo ${TRIP_MAX_DAYS} dias. Marcar mesmo assim?`)) return;
+          const year = from.slice(0, 4);
+          const before = tripsInYear(await D.loadClientTrips(ev.client_id, `${year}-01-01`), year).filter(t => t.to < from || t.from > to);
+          if (before.length >= TRIP_MAX_PER_YEAR && !confirm(`${name.split(' ')[0]} já tem ${before.length} viagem(ns) em ${year} (${before.map(t => `${A.fmtDay(t.from)}`).join(', ')}). O limite é ${TRIP_MAX_PER_YEAR} por ano. Marcar mesmo assim?`)) return;
           await D.markAway(targets.map(t => t.id), { credit: q('#t-credit').checked, note: q('#t-note').value.trim() || A.TRIP_NOTE });
           close(); await refresh(); toast(`${targets.length} atendimento(s) de ${name.split(' ')[0]} marcados como viagem.`);
         } catch (e) { console.error(e); alert('Erro: ' + (e.message || e)); }

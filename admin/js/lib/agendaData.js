@@ -52,6 +52,10 @@ export async function swapEvents(a, b) {
   await moveEvent(a, pa.on_date, pa.start_time);
   await moveEvent(b, pb.on_date, pb.start_time);
 }
+// Viagens já marcadas do aluno (desmarcou com observação "viagem") desde uma data: confere o limite de 2 por ano
+export async function loadClientTrips(clientId, fromIso) {
+  return must(await supabase.from('agenda_events').select('id, on_date, note, status').eq('client_id', clientId).eq('status', 'desmarcou').ilike('note', '%viag%').gte('on_date', fromIso).order('on_date'));
+}
 // Aluno avisou que não vem (viagem): marca vários atendimentos de uma vez como "desmarcou" com a observação.
 export async function markAway(ids, { credit = false, note } = {}) {
   if (!ids.length) return;

@@ -24,3 +24,6 @@
 
 [functions."send-finance-reminders"]
   schedule = "0 12 * * *"
+
+[functions."send-package-reminders"]
+  schedule = "5 12 * * *"

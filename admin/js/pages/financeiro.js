@@ -20,9 +20,10 @@ export async function renderFinanceiro(main) {
       ]);
       ui.clients = clients; ui.byId = Object.fromEntries(clients.map(c => [c.id, c]));
       ui.charges = charges; ui.plans = plans; ui.plansById = Object.fromEntries(plans.map(p => [p.id, p]));
-      ui.packages = packages; ui.adjusts = adjusts; ui.settings = settings;
-      ui.events = await D.loadPackageEvents(packages);
-      ui.usage = F.packageUsage(packages, ui.events, adjusts);
+      // pacotes do novo modelo (semana extra) ficam na aba Pacotes; aqui só os avulsos
+      ui.packages = packages.filter(p => !p.cycle); ui.adjusts = adjusts; ui.settings = settings;
+      ui.events = await D.loadPackageEvents(ui.packages);
+      ui.usage = F.packageUsage(ui.packages, ui.events, adjusts);
       return true;
     } catch (e) {
       console.error(e);

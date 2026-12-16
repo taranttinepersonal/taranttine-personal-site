@@ -737,3 +737,10 @@
 .ft-r-tip { font-size: 11.5px; color: var(--report-muted); margin-top: 2px; }
 .ft-r-foot { font-size: 10.5px; color: var(--report-muted); margin-top: 14px; font-style: italic; }
 @media screen and (max-width: 560px) { .ft-r-card { width: 100%; margin-bottom: 14px; } .ft-r-card + .ft-r-card { margin-left: 0; } .ft-r-row { margin-bottom: 0; } .ft-r-total b { font-size: 44px; } }
+
+/* Pacotes de aulas (semana extra) */
+.pk-card { display: flex; flex-direction: column; gap: 8px; }
+.pk-card.st-vencido, .pk-card.st-hoje { border-color: rgba(255,92,92,.7); }
+.pk-card.st-acabando { border-color: rgba(240,165,0,.6); }
+.pk-card.st-concluido, .pk-card.st-encerrado { opacity: .7; }
+.pk-text { width: 100%; background: var(--black3); border: 1.5px solid var(--border2); border-radius: 10px; padding: 12px; color: var(--white); font: inherit; font-size: 14px; line-height: 1.45; resize: vertical; }
