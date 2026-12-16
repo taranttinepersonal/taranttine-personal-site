@@ -6,6 +6,7 @@ import {
 } from '../lib/loadHistory.js';
 import { enablePushNotifications, isPushConfigured, getNotificationPermission } from '../push.js';
 import { fetchVisibleDiet } from '../lib/diet.js';
+import { fetchMyPackage } from '../lib/packageFetch.js';
 import { isBirthdayToday, getMotivationalQuote } from '../lib/birthday.js';
 import { getNutritionTip } from '../lib/nutritionTips.js';
 import { getSupplementTip } from '../lib/supplementTips.js';
@@ -145,6 +146,17 @@ export async function renderWorkout(session) {
       localStorage.setItem(cicloKey, cicloToggle.checked ? '1' : '0');
     });
   }
+
+  // "Meu pacote": o botão só aparece pra quem tem pacote do novo modelo (semana extra)
+  fetchMyPackage().then((pkg) => {
+    if (!pkg) return;
+    const bar = document.querySelector('.top-bar');
+    if (!bar || document.getElementById('nav-pacote')) return;
+    const b = document.createElement('button');
+    b.className = 'logout-link'; b.id = 'nav-pacote'; b.style.marginLeft = '12px'; b.textContent = '📦 Pacote';
+    b.addEventListener('click', () => { window.location.hash = '/pacote'; });
+    bar.insertBefore(b, document.getElementById('logout-btn'));
+  });
 
   document.getElementById('logout-btn').addEventListener('click', () => signOut());
   document.getElementById('nav-progresso').addEventListener('click', () => { window.location.hash = '/progresso'; });

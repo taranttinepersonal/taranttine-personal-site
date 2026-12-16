@@ -195,10 +195,10 @@ A partir de *${startDate || 'janeiro'}*, seus treinos passam a funcionar como *P
 ✅ Viagem: o pacote pausa por até ${TRIP_MAX_DAYS} dias, ${TRIP_MAX_PER_YEAR}x por ano
 
 *Como funciona:*
-📦 Pacote de aulas pago adiantado (${n ? `${n} aulas = ${WEEKS} semanas` : `frequência × ${WEEKS} semanas`}) + *1 semana extra* para reposição
+📦 Pacote de aulas pago adiantado (${n ? `${n} aulas = ${WEEKS} semanas` : `frequência × ${WEEKS} semanas`})
+🔄 A *semana extra só existe se houver faltas avisadas*: ela serve para repor essas aulas. Sem faltas, o pacote termina em ${WEEKS} semanas e você renova a cada ${WEEKS} semanas
 ⏰ Aviso da falta com *${NOTICE_HOURS}h de antecedência*
-🔄 Na semana extra você repõe as faltas avisadas (até as aulas de 1 semana)
-⚠️ Sem aviso, ou além da semana extra, a aula é contada
+⚠️ Sem aviso, ou além da semana extra (até as aulas de 1 semana), a aula é contada
 💳 Renovando até a última aula, o horário fixo é seu
 📣 Se não pretende continuar, me avise com *${RENEW_NOTICE_DAYS} dias de antecedência* para eu reorganizar a agenda${values}
 
