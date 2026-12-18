@@ -128,6 +128,8 @@ export function slotClashes(slots, cand, ignoreIds = []) {
 // "Viagem" é um desmarcou (o aluno avisou) com a observação "Viagem": não precisa de status novo no banco.
 export const TRIP_NOTE = 'Viagem';
 export const ATTEND_KINDS = ['treino', 'reposicao', 'avaliacao', 'consulta'];
+// Bloqueio de almoço: ganha cor própria na agenda pra aparecer de longe
+export function isLunch(ev) { return ev.kind === 'bloqueio' && /almo[cç]o/i.test(ev.title || ''); }
 export function isTrip(ev) { return ev.status === 'desmarcou' && /viag/i.test(ev.note || ''); }
 // atendimentos do aluno, ainda agendados, entre duas datas (inclusive): os que a viagem tira da agenda
 export function tripTargets(events, clientId, fromIso, toIso) {

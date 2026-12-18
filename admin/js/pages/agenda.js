@@ -709,7 +709,7 @@ function cardHtml(ev, ui, nameOf, today) {
   const dayEvs = ui.events.filter(x => x.on_date === ev.on_date);
   const hasUp = movable && !!A.neighbor(dayEvs, ev, -1), hasDown = movable && !!A.neighbor(dayEvs, ev, 1);
   const move = movable ? `<div class="ag-move"><button class="ag-grip" data-drag="${ev.id}" title="Segure e arraste sobre outro nome pra trocar de horário" aria-label="Arrastar">⠿</button><button class="ag-arrow" data-act="up" data-id="${ev.id}" ${hasUp ? '' : 'disabled'} aria-label="Subir">↑</button><button class="ag-arrow" data-act="down" data-id="${ev.id}" ${hasDown ? '' : 'disabled'} aria-label="Descer">↓</button></div>` : '';
-  return `<div class="ag-card k-${ev.kind} s-${ev.status} ${A.isTrip(ev) ? 'trip' : ''} ${needs ? 'needs' : ''} ${movable ? 'has-move' : ''}" data-ev="${ev.id}">
+  return `<div class="ag-card k-${ev.kind} s-${ev.status} ${A.isLunch(ev) ? 'lunch' : ''} ${A.isTrip(ev) ? 'trip' : ''} ${needs ? 'needs' : ''} ${movable ? 'has-move' : ''}" data-ev="${ev.id}">
     <div class="ag-time"><b>${A.hm(ev.start_time)}</b><span>${ev.duration_min ? A.endTime(ev.start_time, ev.duration_min) : ''}</span></div>
     <div class="ag-body">
       <div class="ag-title">${esc(titleOf(ev, nameOf))}</div>
@@ -740,7 +740,7 @@ function weekHtml(ui, nameOf, today) {
       const vs = A.openVagas(ui.vagas, ui.events, [d], today, nowHmStr());
       const items = [...evs.map(e => ({ t: A.hm(e.start_time), e })), ...vs.map(v => ({ t: v.start_time, v }))].sort((a, b) => a.t.localeCompare(b.t));
       return `<div class="ag-col ${d === today ? 'today' : ''}" data-date="${d}"><button class="ag-colhead" data-day="${d}">${A.fmtDay(d)}</button>
-        ${items.map(({ e, v }) => v ? `<button class="ag-mini vago" data-vago="${v.on_date}|${v.start_time}|${v.duration_min}"><b>${v.start_time}</b> Vago</button>` : `<button class="ag-mini k-${e.kind} s-${e.status} ${A.isTrip(e) ? 'trip' : ''} ${A.canReorder(e) ? 'drag' : ''}" data-quick="${e.id}" data-ev="${e.id}"><b>${A.hm(e.start_time)}</b> ${esc(titleOf(e, nameOf).split(' ').slice(0, 2).join(' '))}${A.isTrip(e) ? ' <small>✈ Viagem</small>' : e.status !== 'agendado' && e.kind !== 'bloqueio' ? ` <small>${A.STATUS[e.status].label}</small>` : ''}</button>`).join('') || '<div class="ag-empty">—</div>'}</div>`;
+        ${items.map(({ e, v }) => v ? `<button class="ag-mini vago" data-vago="${v.on_date}|${v.start_time}|${v.duration_min}"><b>${v.start_time}</b> Vago</button>` : `<button class="ag-mini k-${e.kind} s-${e.status} ${A.isLunch(e) ? 'lunch' : ''} ${A.isTrip(e) ? 'trip' : ''} ${A.canReorder(e) ? 'drag' : ''}" data-quick="${e.id}" data-ev="${e.id}"><b>${A.hm(e.start_time)}</b> ${esc(titleOf(e, nameOf).split(' ').slice(0, 2).join(' '))}${A.isTrip(e) ? ' <small>✈ Viagem</small>' : e.status !== 'agendado' && e.kind !== 'bloqueio' ? ` <small>${A.STATUS[e.status].label}</small>` : ''}</button>`).join('') || '<div class="ag-empty">—</div>'}</div>`;
     }).join('')}</div>`;
 }
 

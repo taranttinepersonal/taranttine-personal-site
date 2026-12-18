@@ -744,3 +744,9 @@
 .pk-card.st-acabando { border-color: rgba(240,165,0,.6); }
 .pk-card.st-concluido, .pk-card.st-encerrado { opacity: .7; }
 .pk-text { width: 100%; background: var(--black3); border: 1.5px solid var(--border2); border-radius: 10px; padding: 12px; color: var(--white); font: inherit; font-size: 14px; line-height: 1.45; resize: vertical; }
+
+/* Almoço na agenda: azul, pra se destacar do cinza dos outros bloqueios e do verde/vermelho/âmbar dos atendimentos */
+.ag-card.k-bloqueio.lunch { background: rgba(90,160,255,.10); border-color: rgba(90,160,255,.65); }
+.ag-card.lunch .ag-time b, .ag-card.lunch .ag-title { color: #7db4ff; }
+.ag-mini.lunch { background: rgba(90,160,255,.12); border-color: rgba(90,160,255,.65); color: #9cc6ff; }
+.ag-mini.lunch b { color: #7db4ff; }
