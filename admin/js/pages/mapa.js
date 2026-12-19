@@ -10,6 +10,7 @@ import { computeTrainingStats } from '../../../app/js/lib/loadHistory.js';
 import { buildTrendChart } from '../../../app/js/lib/chart.js';
 import { loadFontes } from '../lib/radarData.js';
 import * as D from '../lib/consultaData.js';
+import { EIXO_VIAS, VIA_BY_ID } from '../lib/viasData.js';
 import { buildMap, mapNotes, statusLabel, labSeries, weightSeries, f1 } from '../lib/metabolicMap.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -77,6 +78,7 @@ export async function renderMapa(main, clientId) {
       ${v.alertas.map(a => `<div class="rx-screen-item ${a.nivel}"><b>${a.nivel === 'encaminhar' ? '⛔ Encaminhar' : '⚠️ Atenção'} · ${esc(a.titulo)}</b><span>${esc(a.motivo)} → <b>${esc(a.para)}</b></span></div>`).join('')}
       ${v.itens.length ? `<div class="mm-items">${v.itens.map(itemRow).join('')}</div>` : '<div class="admin-row-sub">Nenhum dado registrado para este eixo ainda.</div>'}
       ${v.leituras.length ? `<div class="mm-reads">${v.leituras.map(t => `<p>${esc(t)}</p>`).join('')}</div>` : ''}
+      ${(EIXO_VIAS[v.id] || []).length ? `<div class="mm-miss"><b>Entender as vias:</b> ${EIXO_VIAS[v.id].map(id => `<a href="#/vias/${id}">${esc(VIA_BY_ID[id].titulo.replace(/ \(.*\)/, ''))}</a>`).join(' · ')}</div>` : ''}
       ${v.faltam.length ? `<div class="mm-miss"><b>Para completar o eixo:</b> ${v.faltam.map(esc).join(', ')}. <a href="#/cliente/${clientId}/exames">Registrar exames</a></div>` : ''}
     </div>`;
   }

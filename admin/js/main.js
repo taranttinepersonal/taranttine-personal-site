@@ -30,6 +30,7 @@ import { renderVideoAnalysis } from './pages/videoAnalysis.js';
 import { renderRadar } from './pages/radar.js';
 import { renderConsulta } from './pages/consulta.js';
 import { renderMapa } from './pages/mapa.js';
+import { renderVias } from './pages/vias.js';
 import { enablePushNotifications, isPushConfigured, getNotificationPermission } from '../../app/js/push.js';
 
 const NAV_ITEMS = [
@@ -40,6 +41,7 @@ const NAV_ITEMS = [
   { path: '/pacotes', label: 'Pacotes' },
   { path: '/video', label: 'Vídeo' },
   { path: '/radar', label: 'Radar' },
+  { path: '/vias', label: 'Vias' },
   { path: '/despesas', label: 'Despesas' },
   { path: '/avisos', label: 'Avisos' },
   { path: '/indicacoes', label: 'Indicações' },
@@ -152,6 +154,12 @@ route('/radar', async () => {
   renderRadar(main);
 });
 
+route('/vias', async () => {
+  if (!(await requireTrainer())) return;
+  const main = renderShell('/vias');
+  renderVias(main);
+});
+
 route('/despesas', async () => {
   if (!(await requireTrainer())) return;
   const main = renderShell('/despesas');
@@ -214,11 +222,16 @@ async function handleDynamicRoutes() {
   const relatorioMatch = hash.match(/^\/cliente\/([^/]+)\/relatorio$/);
   const consultaMatch = hash.match(/^\/cliente\/([^/]+)\/consulta$/);
   const mapaMatch = hash.match(/^\/cliente\/([^/]+)\/mapa$/);
+  const viasMatch = hash.match(/^\/vias\/([a-z_]+)$/);
   const examesMatch = hash.match(/^\/cliente\/([^/]+)\/exames$/);
   const diarioMatch = hash.match(/^\/cliente\/([^/]+)\/diario$/);
   const anamneseMatch = hash.match(/^\/cliente\/([^/]+)\/anamnese\/([^/]+)$/);
   const presencialMatch = hash.match(/^\/presencial\/([^/]+)$/);
-  if (mapaMatch) {
+  if (viasMatch) {
+    if (!(await requireTrainer())) return;
+    const main = renderShell('/vias');
+    renderVias(main, viasMatch[1]);
+  } else if (mapaMatch) {
     if (!(await requireTrainer())) return;
     const main = renderShell('/clientes');
     renderMapa(main, mapaMatch[1]);
