@@ -133,7 +133,7 @@ export async function renderVias(main, viaId) {
       <div id="vi-grid">${gridHtml()}</div>
       <div id="vi-ficha-slot">${fichaHtml()}</div>
       <div class="admin-row-sub vi-foot">As intensidades são qualitativas (o corpo todo, em cada estado) e simplificam: na prática os estados se sobrepõem e variam de pessoa para pessoa. Não substitui o livro-texto nem a avaliação clínica.</div>
-      <div class="pk-toast" id="vi-toast"></div>`;
+      <div class="pc-toast" id="vi-toast"></div>`;
   }
 
   main.innerHTML = page();

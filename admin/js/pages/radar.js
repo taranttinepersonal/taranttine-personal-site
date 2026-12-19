@@ -33,7 +33,7 @@ export async function renderRadar(main) {
         <button class="rd-tab ${ui.tab === 'buscas' ? 'on' : ''}" data-tab="buscas">Buscas <i>${queries.length}</i></button>
       </div>
       <div id="rd-body">${ui.tab === 'evid' ? evidHtml() : ui.tab === 'news' ? newsHtml() : buscasHtml()}</div>
-      <div class="pk-toast" id="rd-toast"></div>`;
+      <div class="pc-toast" id="rd-toast"></div>`;
   }
 
   // -- evidências --

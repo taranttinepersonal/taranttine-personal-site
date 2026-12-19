@@ -142,6 +142,7 @@ export async function renderMapa(main, clientId) {
           <button class="admin-btn" id="mm-copy">Copiar pontos</button>
           <a class="admin-btn" href="#/cliente/${clientId}/exames">Exames</a>
           <a class="admin-btn" href="#/cliente/${clientId}/nutricao">Nutrição</a>
+          <a class="admin-btn" href="#/cliente/${clientId}/carnivora">Protocolo carnívora</a>
         </div>
       </div>
       <div class="mm-grid">${map.vias.map(tileHtml).join('')}</div>
@@ -151,7 +152,7 @@ export async function renderMapa(main, clientId) {
       <div class="admin-section-title">Tendências</div>
       ${trendsHtml()}
       <div class="admin-row-sub mm-foot">O mapa organiza o que está registrado e levanta hipóteses para conversar: não é diagnóstico. A referência dos exames é sempre a do laboratório; as médias do diário usam os últimos 14 e 28 dias.</div>
-      <div class="pk-toast" id="mm-toast"></div>`;
+      <div class="pc-toast" id="mm-toast"></div>`;
   }
 
   main.innerHTML = page();

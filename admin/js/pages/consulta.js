@@ -75,7 +75,7 @@ export async function renderConsulta(main, clientId) {
       <details class="cs-snap" ${ui.snapOpen ? 'open' : ''}><summary>Antes de começar <span>${esc(snapSummary())}</span></summary>${snapHtml()}</details>
       ${cur ? draftHtml() : startHtml()}
       ${historyHtml()}
-      <div class="pk-toast" id="cs-toast"></div>`;
+      <div class="pc-toast" id="cs-toast"></div>`;
   }
 
   function snapSummary() {

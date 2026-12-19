@@ -70,12 +70,12 @@ export function weightTrend(points, days = 30, today = localISO()) {
 }
 
 // ---------- exames ----------
-const CONCERN = {
+export const CONCERN = {
   glicemia: 'alto', hba1c: 'alto', insulina: 'alto', ct: 'alto', ldl: 'alto', tg: 'alto', apob: 'alto', tgo: 'alto', tgp: 'alto', ggt: 'alto',
   creatinina: 'alto', ureia: 'alto', acido_urico: 'alto', pcr: 'alto', hdl: 'baixo', hemoglobina: 'baixo', ferritina: 'baixo', ferro: 'baixo',
   b12: 'baixo', vitd: 'baixo', tsh: 'ambos', t4l: 'ambos',
 };
-const concerning = (code, nivel) => (CONCERN[code] === 'ambos' ? nivel === 'alto' || nivel === 'baixo' : CONCERN[code] === nivel);
+export const concerning = (code, nivel) => (CONCERN[code] === 'ambos' ? nivel === 'alto' || nivel === 'baixo' : CONCERN[code] === nivel);
 
 export function labSeries(labs, code) {
   return (labs || []).filter(r => r.analito === code).map(r => ({ date: r.data, value: Number(r.valor) })).sort((a, b) => (a.date < b.date ? -1 : 1));

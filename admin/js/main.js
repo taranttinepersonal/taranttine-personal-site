@@ -30,6 +30,7 @@ import { renderVideoAnalysis } from './pages/videoAnalysis.js';
 import { renderRadar } from './pages/radar.js';
 import { renderConsulta } from './pages/consulta.js';
 import { renderMapa } from './pages/mapa.js';
+import { renderCarnivora } from './pages/carnivora.js';
 import { renderVias } from './pages/vias.js';
 import { enablePushNotifications, isPushConfigured, getNotificationPermission } from '../../app/js/push.js';
 
@@ -222,6 +223,7 @@ async function handleDynamicRoutes() {
   const relatorioMatch = hash.match(/^\/cliente\/([^/]+)\/relatorio$/);
   const consultaMatch = hash.match(/^\/cliente\/([^/]+)\/consulta$/);
   const mapaMatch = hash.match(/^\/cliente\/([^/]+)\/mapa$/);
+  const carnivoraMatch = hash.match(/^\/cliente\/([^/]+)\/carnivora$/);
   const viasMatch = hash.match(/^\/vias\/([a-z_]+)$/);
   const examesMatch = hash.match(/^\/cliente\/([^/]+)\/exames$/);
   const diarioMatch = hash.match(/^\/cliente\/([^/]+)\/diario$/);
@@ -231,6 +233,10 @@ async function handleDynamicRoutes() {
     if (!(await requireTrainer())) return;
     const main = renderShell('/vias');
     renderVias(main, viasMatch[1]);
+  } else if (carnivoraMatch) {
+    if (!(await requireTrainer())) return;
+    const main = renderShell('/clientes');
+    renderCarnivora(main, carnivoraMatch[1]);
   } else if (mapaMatch) {
     if (!(await requireTrainer())) return;
     const main = renderShell('/clientes');
