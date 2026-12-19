@@ -216,11 +216,11 @@ export const VIAS = [
     inibe: 'Insulina e frutose-2,6-bisfosfato.',
     conecta: ['cori', 'proteolise', 'lipolise', 'ciclo_ureia', 'krebs', 'glicogenolise', 'alcool', 'frutose'],
     naoConfunda: 'Não é a glicólise ao contrário: três passos são contornados por enzimas diferentes. E ácido graxo de cadeia par não vira glicose: só o glicerol entra.',
-    guarde: 'Quanto mais fundo o jejum ou o baixo carboidrato, mais aminoácidos entram nessa via. Parte vem do músculo; comer proteína reduz essa dependência.',
+    guarde: 'Quanto mais fundo o jejum ou o baixo carboidrato, mais essa via trabalha. A matéria-prima vem do glicerol, do lactato e de aminoácidos; a proteína de uma refeição entra, mas contribui menos do que se costuma dizer (Fromentin, 2013: 3,9 g de 50,4 g de glicose produzida em 8 h).',
     umOlhar: 'Lactato + glicerol + aminoácidos → glicose, no fígado e no rim, controlada pela frutose-1,6-bisfosfatase.',
     paciente: 'É a fábrica de glicose do corpo. Mesmo sem comer carboidrato, o fígado fabrica a glicose de que o cérebro precisa, usando outras matérias-primas.',
-    carnivora: 'É a via central da carnívora: a glicose vem dos aminoácidos da dieta, do glicerol e do lactato. Com proteína adequada, o corpo depende menos do próprio músculo. Acompanhe HbA1c e insulina de jejum, em vez de supor.',
-    eixos: ['glicose', 'figado_rim'], temas: [],
+    carnivora: 'É a via central da carnívora: sem carboidrato, o fígado fabrica a glicose de que o cérebro e as hemácias precisam, a partir de glicerol, lactato e aminoácidos. Numa refeição de proteína, só cerca de 8% da glicose produzida veio da proteína comida (Fromentin, 2013; 8 saudáveis, uma refeição). Não há estudo desta via em carnívora mantida por semanas: acompanhe HbA1c e insulina de jejum, em vez de supor.',
+    eixos: ['glicose', 'figado_rim'], temas: ['Gliconeogênese'],
   },
   {
     id: 'acetilcoa', grupo: 'Energia', titulo: 'Piruvato → acetil-CoA (o ponto de encontro)', n: [3, 2, 2, 3, 3, 2, 2],
@@ -255,7 +255,7 @@ export const VIAS = [
     guarde: 'O oxaloacetato é o limitante. Se ele é desviado para a gliconeogênese (jejum, baixo carboidrato), o acetil-CoA acumula e vira cetonas.',
     umOlhar: 'Acetil-CoA → 2 CO2 + 3 NADH + 1 FADH2 + 1 GTP, e o ciclo recomeça.',
     paciente: 'É a caldeira da célula: queima o combustível por completo e entrega a energia em "pilhas" que a próxima etapa converte em ATP.',
-    carnivora: 'O oxaloacetato é suprido pelos aminoácidos da dieta. Por isso a cetose costuma ser mais leve com proteína alta do que na cetogênica clássica, de gordura alta e proteína moderada.',
+    carnivora: 'O oxaloacetato é reposto por aminoácidos, lactato e glicerol. Se a cetose importa para o caso, meça o beta-hidroxibutirato, em vez de supor que a carnívora a mantém.',
     eixos: ['nutrientes'], temas: [],
   },
   {
@@ -363,7 +363,7 @@ export const VIAS = [
     guarde: 'O corpo não tem uma reserva de proteína dedicada, como tem de glicogênio e gordura: todo aminoácido vem de proteína funcional ou da dieta. É a razão da proteína adequada no déficit.',
     umOlhar: 'Proteína → aminoácidos → glicose, energia ou nitrogênio descartado como ureia.',
     paciente: 'Quando o corpo precisa, ele pode "desmontar" proteína, inclusive de músculo, para obter combustível. Treinar e comer proteína suficiente protege contra isso.',
-    carnivora: 'Os aminoácidos da dieta abastecem a gliconeogênese e a síntese, e com proteína suficiente o corpo poupa o músculo. A ureia sobe com facilidade.',
+    carnivora: 'Os aminoácidos da dieta abastecem a síntese de proteínas e parte é desaminada e vira ureia: por isso a ureia sobe com facilidade. Tirar o carboidrato, com a mesma proteína, aumentou a perda de nitrogênio na urina em 6 homens saudáveis (Bisschop, 2003).',
     eixos: ['figado_rim', 'composicao'], temas: [],
   },
   {
