@@ -265,6 +265,15 @@ function connections(c) {
   if (d14.n >= 5 && d14.presos >= 4 && d14.aguaBaixa >= 4) {
     add('intestino', 'info', 'Intestino preso com pouca água', [`Intestino preso em ${d14.presos} de ${d14.n} dias`, `Água abaixo de 1,5 L em ${d14.aguaBaixa} dias`], 'Água, fibra e sal estão ajustados para o tipo de dieta dele?', []);
   }
+  // Acompanhamento de quem come predominantemente base animal (a partir do diário)
+  if (d28.baseReg >= 7 && d28.base80 / d28.baseReg >= 0.7) {
+    const painel = ['ldl', 'apob', 'tg', 'hdl', 'creatinina', 'ureia', 'acido_urico', 'ferritina', 'b12', 'vitd', 'hba1c', 'insulina'];
+    const faltam = painel.filter(k => !latest[k]).map(k => LAB_BY_CODE[k].nome);
+    const alterados = painel.filter(k => latest[k] && (hi(k) || (CONCERN[k] === 'baixo' && lo(k)))).map(k => `${LAB_BY_CODE[k].nome} ${val(k)}`);
+    add('base_animal', alterados.length ? 'atencao' : 'info', 'Base animal predominante: painel de acompanhamento',
+      [`Base animal em ${d28.base80} de ${d28.baseReg} dias registrados`, alterados.length && `Fora da referência: ${alterados.join('; ')}`, faltam.length && `Ainda sem: ${faltam.join(', ')}`],
+      'O painel (LDL com ApoB, função renal e ácido úrico, ferritina, B12, vitamina D, HbA1c e insulina) está completo e recente? Combinar quando repetir.', ['Carnívora', 'LDL e ApoB']);
+  }
   out.forEach(o => { o.evid = o.evid.filter(Boolean); });
   const ord = { encaminhar: 0, atencao: 1, info: 2 };
   return out.sort((a, b) => ord[a.nivel] - ord[b.nivel]);

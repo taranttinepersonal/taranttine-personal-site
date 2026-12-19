@@ -53,11 +53,13 @@ function diagram(st) {
 export async function renderVias(main, viaId) {
   main.innerHTML = '<div class="admin-empty">Carregando o mapa das vias…</div>';
   const fontes = await loadFontes().catch(() => []);
-  const ui = { state: STATES[0].id, via: VIA_BY_ID[viaId] ? viaId : null, q: '' };
+  const ui = { state: 'carnivora', via: VIA_BY_ID[viaId] ? viaId : null, q: '' };
   const toast = (t) => { const el = main.querySelector('#vi-toast'); if (!el) return; el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2200); };
   const cur = () => STATES.find(s => s.id === ui.state);
-  const lvl = (v) => v.n[sIdx(ui.state)];
-  const chip = (id) => { const v = VIA_BY_ID[id]; return `<button class="vi-chip a${lvl(v)}" data-via="${id}">${esc(v.titulo.replace(/ \(.*\)/, ''))}</button>`; };
+  const lvl = (v) => (v.n ? v.n[sIdx(ui.state)] : -1);
+  const lvlCls = (v) => (v.n ? `a${lvl(v)}` : 'ax');
+  const lvlTxt = (v) => (v.n ? ACT[lvl(v)] : 'sempre que presente');
+  const chip = (id) => { const v = VIA_BY_ID[id]; return `<button class="vi-chip ${lvlCls(v)}" data-via="${id}">${esc(v.titulo.replace(/ \(.*\)/, ''))}</button>`; };
 
   function evid(temas, title) {
     const hits = fontes.filter(f => temas.includes(f.tema)).sort((a, b) => (a.nivel === 'alta' ? -1 : 1) - (b.nivel === 'alta' ? -1 : 1)).slice(0, 3);
@@ -68,10 +70,11 @@ export async function renderVias(main, viaId) {
   function stateHtml() {
     const st = cur();
     return `
-      <div class="vi-states" role="tablist">${STATES.map(s => `<button role="tab" class="vi-state ${s.id === ui.state ? 'on' : ''}" data-state="${s.id}" aria-selected="${s.id === ui.state}"><b>${esc(s.titulo)}</b><small>${esc(s.quando)}</small></button>`).join('')}</div>
+      <div class="vi-states" role="tablist">${[...STATES].sort((a, b) => (b.destaque ? 1 : 0) - (a.destaque ? 1 : 0)).map(s => `<button role="tab" class="vi-state ${s.destaque ? 'focus' : ''} ${s.id === ui.state ? 'on' : ''}" data-state="${s.id}" aria-selected="${s.id === ui.state}">${s.destaque ? '<em>Foco</em>' : ''}<b>${esc(s.titulo)}</b><small>${esc(s.quando)}</small></button>`).join('')}</div>
       <div class="admin-card vi-sum">
         <div class="vi-sum-t"><b>${esc(st.titulo)}</b><small>${esc(st.quando)}</small></div>
         <p>${esc(st.resumo)}</p>
+        ${st.evidencia ? `<div class="vi-evid"><small>Sobre a evidência</small>${esc(st.evidencia)}</div>` : ''}
         <div class="vi-horm">${HORM.map(([k, l]) => `<div class="vi-h"><span>${l}</span><i>${[1, 2, 3, 4].map(n => `<em class="${n <= st.hormonios[k] ? 'on' : ''}"></em>`).join('')}</i></div>`).join('')}</div>
         <div class="vi-say"><small>Para explicar ao paciente</small>${esc(st.consulta)}<button class="admin-btn" data-copy="state">Copiar</button></div>
         ${st.exames.length ? `<ul class="vi-ex">${st.exames.map(e => `<li><b>${esc(EIXO_TITULO[e.eixo])}</b>: ${esc(e.t)}</li>`).join('')}</ul>` : ''}
@@ -90,10 +93,10 @@ export async function renderVias(main, viaId) {
 
   function gridHtml() {
     const q = norm(ui.q).trim();
-    const match = (v) => !q || norm([v.titulo, v.entra, v.sai, v.funcao, v.enzima, v.grupo].join(' ')).includes(q);
+    const match = (v) => !q || norm([v.titulo, v.entra, v.sai, v.funcao, v.enzima, v.grupo, v.carnivora].join(' ')).includes(q);
     const groups = GRUPOS.map(g => ({ g, list: VIAS.filter(v => v.grupo === g && match(v)) })).filter(x => x.list.length);
     if (!groups.length) return '<div class="admin-row-sub">Nenhuma via com esse termo.</div>';
-    return groups.map(({ g, list }) => `<div class="vi-group"><div class="vi-group-t">${g}</div><div class="vi-chips">${list.map(v => `<button class="vi-chip big a${lvl(v)} ${ui.via === v.id ? 'sel' : ''}" data-via="${v.id}"><span>${esc(v.titulo.replace(/ \(.*\)/, ''))}</span><small>${ACT[lvl(v)]}</small></button>`).join('')}</div></div>`).join('');
+    return groups.map(({ g, list }) => `<div class="vi-group"><div class="vi-group-t">${g}</div><div class="vi-chips">${list.map(v => `<button class="vi-chip big ${lvlCls(v)} ${ui.via === v.id ? 'sel' : ''}" data-via="${v.id}"><span>${esc(v.titulo.replace(/ \(.*\)/, ''))}</span><small>${lvlTxt(v)}</small></button>`).join('')}</div></div>`).join('');
   }
 
   function fichaHtml() {
@@ -102,13 +105,15 @@ export async function renderVias(main, viaId) {
     const f = (k, label, cls = '') => `<div class="vi-f ${cls}"><small>${label}</small><div>${esc(v[k])}</div></div>`;
     return `<div class="admin-card vi-ficha" id="vi-ficha">
       <div class="vi-ficha-h"><div><small>${esc(v.grupo)}</small><b>${esc(v.titulo)}</b></div><button class="admin-btn" data-close>Fechar</button></div>
-      <div class="vi-acts">${STATES.map((s, i) => `<button class="vi-act a${v.n[i]} ${s.id === ui.state ? 'on' : ''}" data-state="${s.id}" title="${esc(s.titulo)}: ${ACT[v.n[i]]}"><i></i><small>${esc(s.titulo)}</small></button>`).join('')}</div>
+      ${v.n ? `<div class="vi-acts">${STATES.map((s, i) => `<button class="vi-act a${v.n[i]} ${s.id === ui.state ? 'on' : ''}" data-state="${s.id}" title="${esc(s.titulo)}: ${ACT[v.n[i]]}"><i></i><small>${esc(s.titulo)}</small></button>`).join('')}</div>` : ''}
+      ${v.sempre ? `<div class="vi-always"><small>Quando roda</small>${esc(v.sempre)}</div>` : ''}
       <div class="vi-say"><small>Em linguagem de paciente</small>${esc(v.paciente)}<button class="admin-btn" data-copy="via">Copiar</button></div>
       <div class="vi-fgrid">
         ${f('onde', 'Onde?')}${f('entra', 'Entra')}${f('sai', 'Sai')}${f('energia', 'Energia')}
         ${f('funcao', 'Função')}${f('enzima', 'Enzima-chave', 'key')}${f('ativa', 'Ativa', 'up')}${f('inibe', 'Inibe', 'down')}
       </div>
       <div class="vi-f"><small>Conecta com</small><div class="vi-chips">${v.conecta.map(chip).join('')}</div></div>
+      ${v.carnivora ? `<div class="vi-f carn"><small>Na carnívora</small><div>${esc(v.carnivora)}</div></div>` : ''}
       <div class="vi-fgrid one">
         ${f('naoConfunda', 'Não confunda', 'warn')}${f('guarde', 'Guarde isto', 'keep')}${f('umOlhar', 'Em um olhar', 'glance')}
       </div>

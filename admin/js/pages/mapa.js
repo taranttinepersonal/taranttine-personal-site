@@ -85,7 +85,7 @@ export async function renderMapa(main, clientId) {
 
   function evidHtml(temas) {
     if (!temas.length) return `<div class="mm-ev none">Sem estudo na biblioteca sobre este ponto. <a href="#/radar">Buscar no Radar</a></div>`;
-    const hits = X.fontes.filter(f => temas.includes(f.tema)).sort((a, b) => (a.nivel === 'alta' ? -1 : 1) - (b.nivel === 'alta' ? -1 : 1)).slice(0, 2);
+    const hits = X.fontes.filter(f => temas.includes(f.tema)).sort((a, b) => (temas.indexOf(a.tema) - temas.indexOf(b.tema)) || ((a.nivel === 'alta' ? -1 : 1) - (b.nivel === 'alta' ? -1 : 1))).slice(0, 2);
     if (!hits.length) return `<div class="mm-ev none">Sem estudo na biblioteca sobre este ponto. <a href="#/radar">Buscar no Radar</a></div>`;
     return '<div class="mm-ev-h">Na biblioteca, tema relacionado (confira se vale para este caso)</div>' + hits.map(f => `<div class="mm-ev"><span class="rd-badge n-${esc(f.nivel)}">${esc(f.nivel)}</span> <small>${esc(f.autores)} ${esc(f.ano || '')}</small><div>${esc(f.frase || f.titulo)}</div></div>`).join('');
   }
