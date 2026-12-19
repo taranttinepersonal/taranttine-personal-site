@@ -87,7 +87,7 @@ export function renderVideoAnalysis(container) {
       <div class="va-out" id="va-out" hidden></div>
     </div>
 
-    <video id="va-video" playsinline muted preload="auto" style="position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>
+    <video id="va-video" playsinline muted preload="auto" style="position:fixed;left:0;top:0;width:120px;height:auto;opacity:0.01;z-index:-1;pointer-events:none"></video>
   `;
 
   const $ = (id) => container.querySelector('#' + id);
@@ -164,6 +164,7 @@ export function renderVideoAnalysis(container) {
         },
       });
       S.frames = frames;
+      S.meta = frames.meta || {};
       $('va-progress').hidden = true;
       await buildAnalysis(true);
     } catch (e) {
@@ -191,7 +192,11 @@ export function renderVideoAnalysis(container) {
   async function buildAnalysis(first) {
     const o = currentOptions();
     const a = analyze(S.frames, { presetId: o.presetId, trailChoice: o.trail });
-    if (!a.ok) { showError(a.reason); $('va-step-result').hidden = true; return; }
+    if (!a.ok) {
+      const m = S.meta || {};
+      showError(`${a.reason} (motor ${m.delegate || '?'}: corpo em ${m.detected ?? 0} de ${S.frames.length} quadros)`);
+      $('va-step-result').hidden = true; return;
+    }
     S.analysis = a;
     if (S.player) S.player.pause();
     try { await Promise.all([document.fonts.load('800 80px "Barlow Condensed"'), document.fonts.load('500 20px "Inter"'), document.fonts.load('700 20px "Inter"')]); } catch (_) {}

@@ -2,18 +2,22 @@
 // O vídeo do aluno nunca sai do computador. Modelo e motor ficam hospedados em /admin/vendor/mediapipe/.
 
 const BASE = '/admin/vendor/mediapipe';
-let landmarkerPromise = null;
+const landmarkers = {}; // delegate -> promise
 let modelDelegate = null;
 let tsCursor = 0; // o MediaPipe exige tempos sempre crescentes, mesmo entre vídeos diferentes
 
-export async function loadPoseModel(onStatus) {
-  if (landmarkerPromise) return landmarkerPromise;
-  landmarkerPromise = (async () => {
+// iPhone/iPad: o motor por GPU do Safari costuma não devolver nada. Lá vai direto no processador.
+export const IS_IOS = typeof navigator !== 'undefined' &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+export function loadPoseModel(onStatus, delegate = IS_IOS ? 'CPU' : 'GPU') {
+  if (landmarkers[delegate]) return landmarkers[delegate];
+  landmarkers[delegate] = (async () => {
     onStatus?.('Carregando o motor de análise (primeira vez demora um pouco)…');
     const vision = await import(`${BASE}/vision_bundle.mjs`);
     const fileset = await vision.FilesetResolver.forVisionTasks(`${BASE}/wasm`);
-    const make = (delegate) => vision.PoseLandmarker.createFromOptions(fileset, {
-      baseOptions: { modelAssetPath: `${BASE}/pose_landmarker_full.task`, delegate },
+    const make = (d) => vision.PoseLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: `${BASE}/pose_landmarker_full.task`, delegate: d },
       runningMode: 'VIDEO',
       numPoses: 4,
       minPoseDetectionConfidence: 0.5,
@@ -21,16 +25,18 @@ export async function loadPoseModel(onStatus) {
       minTrackingConfidence: 0.5,
     });
     try {
-      modelDelegate = 'GPU';
-      return await make('GPU');
+      const lm = await make(delegate);
+      modelDelegate = delegate;
+      return lm;
     } catch (e) {
+      if (delegate === 'CPU') throw e;
       console.warn('GPU indisponível, usando CPU', e);
       modelDelegate = 'CPU';
-      return await make('CPU');
+      return await loadPoseModel(onStatus, 'CPU');
     }
   })();
-  landmarkerPromise.catch(() => { landmarkerPromise = null; });
-  return landmarkerPromise;
+  landmarkers[delegate].catch(() => { delete landmarkers[delegate]; });
+  return landmarkers[delegate];
 }
 
 export function getDelegate() { return modelDelegate; }
@@ -77,6 +83,12 @@ function waitSeek(video, time, timeoutMs = 2500) {
     const tm = setTimeout(finish, timeoutMs);
     video.addEventListener('seeked', finish);
     video.currentTime = time;
+  }).then(async () => {
+    // iPhone: o 'seeked' pode vir antes do quadro estar pronto para a GPU/CPU ler.
+    for (let k = 0; k < 20 && video.readyState < 2; k++) await new Promise(r => setTimeout(r, 25));
+    if (video.requestVideoFrameCallback) {
+      await Promise.race([new Promise(r => video.requestVideoFrameCallback(() => r())), new Promise(r => setTimeout(r, 80))]);
+    }
   });
 }
 
@@ -84,8 +96,23 @@ function waitSeek(video, time, timeoutMs = 2500) {
  * Percorre o vídeo quadro a quadro (até `fps` quadros por segundo) e devolve as posições do corpo.
  * onProgress(frac, previewFrameIndex)
  */
-export async function trackVideo(video, { fps = 30, onProgress, signal, onStatus } = {}) {
-  const landmarker = await loadPoseModel(onStatus);
+export async function trackVideo(video, opts = {}) {
+  // Tenta GPU (mais rápido); se ela não detectar nada nos primeiros quadros, refaz no processador.
+  const order = IS_IOS ? ['CPU'] : ['GPU', 'CPU'];
+  let lastLm = null;
+  for (let k = 0; k < order.length; k++) {
+    const lm = await loadPoseModel(opts.onStatus, order[k]);
+    if (lm === lastLm) continue; // GPU já tinha caído para CPU por conta própria
+    lastLm = lm;
+    const isLast = k === order.length - 1;
+    const frames = await trackPass(video, lm, opts, isLast ? 0 : 12);
+    if (frames) { frames.meta = { delegate: modelDelegate, detected: frames.filter(Boolean).length }; return frames; }
+    opts.onStatus?.('Trocando para o modo compatível…');
+  }
+  return [];
+}
+
+async function trackPass(video, landmarker, { fps = IS_IOS ? 20 : 30, onProgress, signal } = {}, probeFrames = 0) {
   const duration = video.duration;
   const step = 1 / Math.min(fps, 30);
   const total = Math.max(2, Math.floor(duration / step));
@@ -93,6 +120,7 @@ export async function trackVideo(video, { fps = 30, onProgress, signal, onStatus
   let prev = null;
   video.pause();
   const tsBase = tsCursor;
+  let aborted = false;
   for (let i = 0; i < total; i++) {
     if (signal?.aborted) throw new DOMException('Cancelado', 'AbortError');
     const t = Math.min(duration - 0.001, i * step);
@@ -115,6 +143,7 @@ export async function trackVideo(video, { fps = 30, onProgress, signal, onStatus
         vis: lms.map(p => p.visibility ?? 1),
       });
     }
+    if (probeFrames && i + 1 === probeFrames && !frames.some(Boolean)) { aborted = true; break; }
     if (i % 2 === 0 || i === total - 1) {
       onProgress?.((i + 1) / total);
       // Cede o fluxo para a tela atualizar.
@@ -122,7 +151,7 @@ export async function trackVideo(video, { fps = 30, onProgress, signal, onStatus
     }
   }
   tsCursor = tsBase + Math.round(duration * 1000) + 1000;
-  return frames;
+  return aborted ? null : frames;
 }
 
 // Detecta uma imagem parada (usado só em testes e na pré-visualização do primeiro quadro).

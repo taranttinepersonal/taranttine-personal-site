@@ -348,8 +348,9 @@ export function createRenderer({ canvas, video, analysis, options }) {
       ctx.fillStyle = C.goldHi; setFont(ctx, 700, 40, F_DISPLAY);
       ctx.fillText('°', x + 20 + mw, top + 108);
       if (card.keys.length === 2) {
-        ctx.fillStyle = C.dim; setFont(ctx, 600, 19, F_TEXT); ctx.textAlign = 'right';
-        ctx.fillText(`E ${Math.round(vals[0])}°  ·  D ${Math.round(vals[1])}°`, x + cw - 18, top + 52);
+        ctx.fillStyle = C.silver; setFont(ctx, 600, 20, F_TEXT); ctx.textAlign = 'right';
+        ctx.fillText(`E ${Math.round(vals[0])}°`, x + cw - 18, top + 108);
+        ctx.fillText(`D ${Math.round(vals[1])}°`, x + cw - 18, top + 136);
       }
       // mini-gráfico
       const gx = x + 18, gw = cw - 36, gy = top + 160, gh = 66;
