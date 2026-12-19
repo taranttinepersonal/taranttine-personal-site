@@ -155,6 +155,8 @@ export function renderVideoAnalysis(container) {
     $('va-progress').hidden = false;
     S.abort = new AbortController();
     try {
+      // iPhone: tocar e pausar o vídeo no toque do botão libera a leitura dos quadros.
+      try { video.muted = true; await video.play(); video.pause(); video.currentTime = 0; } catch (_) {}
       const frames = await trackVideo(video, {
         signal: S.abort.signal,
         onStatus: (m) => { $('va-progress-text').textContent = m; },
@@ -194,7 +196,7 @@ export function renderVideoAnalysis(container) {
     const a = analyze(S.frames, { presetId: o.presetId, trailChoice: o.trail });
     if (!a.ok) {
       const m = S.meta || {};
-      showError(`${a.reason} (motor ${m.delegate || '?'}: corpo em ${m.detected ?? 0} de ${S.frames.length} quadros)`);
+      showError(`${a.reason} (motor ${m.delegate || '?'}: corpo em ${m.detected ?? 0} de ${S.frames.length} quadros; imagem ${m.size || '?'}, brilho ${(m.bright || []).join('/') || '?'}${m.errors ? `, ${m.errors} erros: ${m.lastError || ''}` : ''})`);
       $('va-step-result').hidden = true; return;
     }
     S.analysis = a;

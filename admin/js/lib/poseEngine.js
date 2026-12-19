@@ -106,7 +106,7 @@ export async function trackVideo(video, opts = {}) {
     lastLm = lm;
     const isLast = k === order.length - 1;
     const frames = await trackPass(video, lm, opts, isLast ? 0 : 12);
-    if (frames) { frames.meta = { delegate: modelDelegate, detected: frames.filter(Boolean).length }; return frames; }
+    if (frames) { frames.meta = { delegate: modelDelegate, detected: frames.filter(Boolean).length, ...(frames.diag || {}) }; return frames; }
     opts.onStatus?.('Trocando para o modo compatível…');
   }
   return [];
@@ -121,13 +121,36 @@ async function trackPass(video, landmarker, { fps = IS_IOS ? 20 : 30, onProgress
   video.pause();
   const tsBase = tsCursor;
   let aborted = false;
+
+  // Desenha cada quadro num canvas e entrega o canvas ao detector: no Safari do iPhone o vídeo
+  // direto costuma chegar vazio. Reduz para 720 px no lado maior (basta para o detector e é mais leve).
+  const vw = video.videoWidth || 720, vh = video.videoHeight || 1280;
+  const sc = Math.min(1, 720 / Math.max(vw, vh));
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(2, Math.round(vw * sc)); cv.height = Math.max(2, Math.round(vh * sc));
+  const cx = cv.getContext('2d', { willReadFrequently: true });
+  const probe = document.createElement('canvas'); probe.width = 16; probe.height = 16;
+  const pctx = probe.getContext('2d', { willReadFrequently: true });
+  const brightness = () => {
+    try {
+      pctx.drawImage(cv, 0, 0, 16, 16);
+      const d = pctx.getImageData(0, 0, 16, 16).data;
+      let sum = 0; for (let i = 0; i < d.length; i += 4) sum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+      return Math.round(sum / 256);
+    } catch (e) { return -1; }
+  };
+  const diag = { size: `${cv.width}x${cv.height}`, bright: [], errors: 0 };
+  frames.diag = diag;
+
   for (let i = 0; i < total; i++) {
     if (signal?.aborted) throw new DOMException('Cancelado', 'AbortError');
     const t = Math.min(duration - 0.001, i * step);
     await waitSeek(video, t);
+    cx.drawImage(video, 0, 0, cv.width, cv.height);
+    if (diag.bright.length < 3 || i === Math.floor(total / 2)) diag.bright.push(brightness());
     const ts = Math.round(i * step * 1000) + tsBase;
     let res;
-    try { res = landmarker.detectForVideo(video, ts); } catch (e) { console.warn('detect falhou', e); res = null; }
+    try { res = landmarker.detectForVideo(cv, ts); } catch (e) { console.warn('detect falhou', e); diag.errors++; diag.lastError = String(e && e.message || e).slice(0, 80); res = null; }
     const k = res ? pickPerson(res, prev) : -1;
     if (k < 0) {
       frames.push(null);
@@ -151,7 +174,9 @@ async function trackPass(video, landmarker, { fps = IS_IOS ? 20 : 30, onProgress
     }
   }
   tsCursor = tsBase + Math.round(duration * 1000) + 1000;
-  return aborted ? null : frames;
+  if (aborted) return null;
+  frames.diag = diag;
+  return frames;
 }
 
 // Detecta uma imagem parada (usado só em testes e na pré-visualização do primeiro quadro).
