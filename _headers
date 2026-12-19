@@ -3,3 +3,6 @@
 
 /app/sw.js
   Service-Worker-Allowed: /
+
+/admin/vendor/*
+  Cache-Control: public, max-age=604800
