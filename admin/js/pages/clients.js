@@ -64,6 +64,7 @@ export async function renderClients(main) {
         <div class="admin-row-actions">
           <span class="admin-badge ${c.active ? 'active' : 'inactive'}">${c.active ? 'Ativo' : 'Inativo'}</span>
           <a class="admin-btn primary" href="#/cliente/${c.id}/consulta">Consulta</a>
+          <a class="admin-btn" href="#/cliente/${c.id}/mapa">Mapa</a>
           <a class="admin-btn" href="#/cliente/${c.id}/dados">Dados</a>
           <a class="admin-btn" href="#/cliente/${c.id}/treino">Treino</a>
           <a class="admin-btn" href="#/cliente/${c.id}/dieta">Dieta</a>

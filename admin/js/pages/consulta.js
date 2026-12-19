@@ -104,6 +104,7 @@ export async function renderConsulta(main, clientId) {
       ${row('Plano alimentar', X.plan ? `enviado em ${br(X.plan.created_at)}` : 'nenhum plano enviado', ['Prescrição', `#/cliente/${clientId}/prescricao`])}
       ${row('Último check-in', ck ? `semana de ${br(ck.week_start)}${flags.length ? ` · <b class="cs-warn">${esc(flags.join(', '))}</b>` : ' · sem alertas'}` : 'sem check-ins', ['Histórico', `#/cliente/${clientId}/nutricao`])}
       ${row('Exames', lab ? `${X.labs.length} resultados · último em ${br(lab.data)}` : 'nenhum exame', ['Exames', `#/cliente/${clientId}/exames`])}
+      ${row('Mapa metabólico', 'exames, composição, diário e treino cruzados', ['Abrir o mapa', `#/cliente/${clientId}/mapa`])}
       ${screeningHtml(items, esc)}
     </div>`;
   }

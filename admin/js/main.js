@@ -29,6 +29,7 @@ import { renderPacotes } from './pages/pacotes.js';
 import { renderVideoAnalysis } from './pages/videoAnalysis.js';
 import { renderRadar } from './pages/radar.js';
 import { renderConsulta } from './pages/consulta.js';
+import { renderMapa } from './pages/mapa.js';
 import { enablePushNotifications, isPushConfigured, getNotificationPermission } from '../../app/js/push.js';
 
 const NAV_ITEMS = [
@@ -212,11 +213,16 @@ async function handleDynamicRoutes() {
   const avaliacaoMatch = hash.match(/^\/cliente\/([^/]+)\/avaliacao$/);
   const relatorioMatch = hash.match(/^\/cliente\/([^/]+)\/relatorio$/);
   const consultaMatch = hash.match(/^\/cliente\/([^/]+)\/consulta$/);
+  const mapaMatch = hash.match(/^\/cliente\/([^/]+)\/mapa$/);
   const examesMatch = hash.match(/^\/cliente\/([^/]+)\/exames$/);
   const diarioMatch = hash.match(/^\/cliente\/([^/]+)\/diario$/);
   const anamneseMatch = hash.match(/^\/cliente\/([^/]+)\/anamnese\/([^/]+)$/);
   const presencialMatch = hash.match(/^\/presencial\/([^/]+)$/);
-  if (consultaMatch) {
+  if (mapaMatch) {
+    if (!(await requireTrainer())) return;
+    const main = renderShell('/clientes');
+    renderMapa(main, mapaMatch[1]);
+  } else if (consultaMatch) {
     if (!(await requireTrainer())) return;
     const main = renderShell('/clientes');
     renderConsulta(main, consultaMatch[1]);
