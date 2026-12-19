@@ -27,6 +27,7 @@ import { renderFinanceiro } from './pages/financeiro.js';
 import { renderDespesas } from './pages/despesas.js';
 import { renderPacotes } from './pages/pacotes.js';
 import { renderVideoAnalysis } from './pages/videoAnalysis.js';
+import { renderRadar } from './pages/radar.js';
 import { enablePushNotifications, isPushConfigured, getNotificationPermission } from '../../app/js/push.js';
 
 const NAV_ITEMS = [
@@ -36,6 +37,7 @@ const NAV_ITEMS = [
   { path: '/financeiro', label: 'Financeiro' },
   { path: '/pacotes', label: 'Pacotes' },
   { path: '/video', label: 'Vídeo' },
+  { path: '/radar', label: 'Radar' },
   { path: '/despesas', label: 'Despesas' },
   { path: '/avisos', label: 'Avisos' },
   { path: '/indicacoes', label: 'Indicações' },
@@ -140,6 +142,12 @@ route('/video', async () => {
   if (!(await requireTrainer())) return;
   const main = renderShell('/video');
   renderVideoAnalysis(main);
+});
+
+route('/radar', async () => {
+  if (!(await requireTrainer())) return;
+  const main = renderShell('/radar');
+  renderRadar(main);
 });
 
 route('/despesas', async () => {
