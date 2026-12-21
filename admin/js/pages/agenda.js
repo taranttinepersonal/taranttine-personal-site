@@ -39,13 +39,16 @@ export async function renderAgenda(main) {
   const toast = (t, action) => {
     const el = main.querySelector('#ag-toast'); if (!el) return;
     el.textContent = t; el.classList.remove('actionable');
-    if (action) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'ag-toast-btn'; b.textContent = action.label;
-      b.addEventListener('click', () => { el.classList.remove('show', 'actionable'); action.fn(); });
-      el.append(' ', b); el.classList.add('actionable');
-    }
     el.classList.add('show'); clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show', 'actionable'), action ? 9000 : 2600);
+    if (!action) { toastTimer = setTimeout(() => el.classList.remove('show'), 2600); return; }
+    // fica na tela até ele escolher: a mudança já vale só neste dia; o segundo botão torna definitiva
+    const box = document.createElement('span'); box.className = 'ag-toast-btns';
+    const add = (label, cls, fn) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = `ag-toast-btn ${cls}`; b.textContent = label;
+      b.addEventListener('click', () => { el.classList.remove('show', 'actionable'); fn?.(); }); box.append(b);
+    };
+    add('Só neste dia', 'ghost'); add(action.label, '', action.fn);
+    el.append(box); el.classList.add('actionable');
   };
 
   if (!(await load())) return;
@@ -315,16 +318,94 @@ export async function renderAgenda(main) {
     }
     catch (e) { console.error(e); alert('Erro ao trocar: ' + (e.message || e)); }
   }
-  async function doMoveToDay(ev, date, time = A.hm(ev.start_time)) {
+  async function doMoveToDay(ev, date, time = A.hm(ev.start_time), { checked = false } = {}) {
     if (date === ev.on_date && time === A.hm(ev.start_time)) return;
-    const clash = A.conflictsWith({ ...ev, on_date: date, start_time: time }, ui.events);
+    const clash = checked ? [] : A.conflictsWith({ ...ev, on_date: date, start_time: time }, ui.events);
     if (clash.length && !confirm(`Conflita com: ${clash.map(e => `${A.hm(e.start_time)} ${titleOf(e, nameOf)}`).join(', ')}. Mover mesmo assim?`)) return;
     try {
       await D.moveEvent(ev, date, time); await refresh();
       const moved = ui.events.find(x => x.id === ev.id);
-      toast(`${nameOf(ev.client_id)} movido pra ${A.fmtDay(date)} às ${time}.`, A.canFix(ev) && moved ? { label: 'Tornar definitivo', fn: () => fixPermanently([moved]) } : null);
+      toast(`${nameOf(ev.client_id)} movido pra ${A.fmtDay(date)} às ${time}.`, moved && A.canFix(ev) ? { label: 'Tornar definitivo', fn: () => fixPermanently([moved]) }
+        : moved && !moved.slot_id && moved.kind === 'treino' ? { label: 'Tornar definitivo', fn: () => fixOneOff(moved) } : null);
     }
     catch (e) { console.error(e); alert('Erro ao mover: ' + (e.message || e)); }
+  }
+
+  // ----- avulso vira horário fixo semanal (o próprio atendimento passa a ser a primeira vez) -----
+  async function fixOneOff(ev) {
+    const cand = { weekday: A.dowOf(ev.on_date), start_time: A.hm(ev.start_time), duration_min: ev.duration_min || 60, valid_from: ev.on_date };
+    const clashes = A.slotClashes(ui.slots, cand);
+    if (clashes.length && !confirm(`Esse horário fixo já é de: ${[...new Set(clashes.map(c => `${slotName(c, nameOf)} (${A.slotLabel(c)})`))].join(', ')}. Criar mesmo assim?`)) return;
+    try {
+      const [slot] = await D.createSlots(ev.client_id, [cand.weekday], cand.start_time, cand.duration_min, ev.on_date, ev.note, { kind: 'treino' });
+      await D.updateEvent(ev.id, { slot_id: slot.id, slot_date: ev.on_date });
+      await refresh();
+      toast(`${nameOf(ev.client_id).split(' ')[0]} agora é toda ${A.DOW_LONG[cand.weekday].toLowerCase()} às ${cand.start_time}.`);
+      offerWhatsApp(ev, 'novo-fixo', 'Horário fixo criado');
+    } catch (e) { console.error(e); alert('Erro ao tornar definitivo: ' + (e.message || e)); }
+  }
+
+  // ----- colocar (ou substituir) um aluno num horário, só neste dia -----
+  // target = atendimento que está no horário (se houver); sem target é um horário verde
+  function openFill({ date, time, dur = 60, target = null }) {
+    const replacing = !!target && target.status === 'agendado';
+    const who = target?.client_id ? nameOf(target.client_id) : '';
+    // quem está na agenda desse dia e pode vir pra este horário
+    const sameDay = ui.events.filter(x => x.on_date === date && x.id !== target?.id && x.client_id && x.client_id !== target?.client_id && A.canReorder(x) && A.hm(x.start_time) !== time)
+      .sort((a, b) => a.start_time.localeCompare(b.start_time));
+    openModal(`<div class="pc-sum-title">Quem entra ${A.fmtDay(date)} às ${time}?</div>
+      ${replacing && who ? `<label class="pc-radio"><input type="checkbox" id="fl-away" checked> ${esc(who)} não vem neste dia</label>
+        <label class="pc-radio" id="fl-wcredit"><input type="checkbox" id="fl-credit"> Gera crédito de reposição pra ${esc(who.split(' ')[0])}</label>` : ''}
+      ${sameDay.length ? `<div class="admin-row-sub">Trazer alguém deste dia (o horário antigo dele(a) fica livre)</div>
+        <div class="ag-quick">${sameDay.map(x => `<button class="admin-btn" data-bring="${x.id}">${A.hm(x.start_time)} · ${esc(nameOf(x.client_id))}</button>`).join('')}</div>` : ''}
+      <label>${sameDay.length ? 'Ou outro aluno' : 'Aluno'}<select id="fl-client">${clientOptions('')}</select></label>
+      <div id="fl-opts"></div>
+      <div class="admin-msg" id="fl-msg"></div>
+      <div class="pc-modal-actions"><button class="admin-btn" data-close>Cancelar</button><button class="admin-btn primary" id="fl-save">Colocar neste dia</button></div>
+      <button class="pc-link" id="fl-fixed">+ Cadastrar aluno fixo neste horário (toda semana)</button>`,
+    (m, close) => {
+      const q = (x) => m.querySelector(x);
+      q('#fl-away')?.addEventListener('change', () => { q('#fl-wcredit').style.display = q('#fl-away').checked ? '' : 'none'; });
+      let other = [], credit = null;
+      q('#fl-client').addEventListener('change', () => {
+        const id = q('#fl-client').value;
+        other = ui.events.filter(x => x.client_id === id && x.status === 'agendado' && x.kind === 'treino' && x.on_date >= D.todayIso() && !(x.on_date === date && A.hm(x.start_time) === time))
+          .sort((a, b) => (a.on_date + a.start_time).localeCompare(b.on_date + b.start_time));
+        credit = ui.credits.find(c => c.client_id === id && c.id !== target?.id) || null;
+        q('#fl-opts').innerHTML = !id ? '' : `
+          ${other.length ? `<label>Como entra<select id="fl-how"><option value="">Treino a mais neste dia</option>${other.map(x => `<option value="${x.id}">Trazer o treino de ${A.fmtDay(x.on_date)} ${A.hm(x.start_time)} pra cá</option>`).join('')}</select></label>` : ''}
+          ${credit ? `<label class="pc-radio"><input type="checkbox" id="fl-repo"> É a reposição da falta de ${A.fmtDay(credit.on_date)}</label>` : ''}`;
+      });
+      // libera o horário (quando é substituição) antes de colocar o outro
+      const release = async () => { if (replacing && q('#fl-away')?.checked) await D.setStatus(target.id, 'desmarcou', { credit: q('#fl-credit').checked }); };
+      const busy = (skip) => ui.events.filter(x => x.id !== skip && !(x.id === target?.id && q('#fl-away')?.checked));
+      const okClash = (skip) => {
+        const clash = A.conflictsWith({ id: skip || 'new', on_date: date, start_time: time, duration_min: dur }, busy(skip));
+        return !clash.length || confirm(`Vai ficar junto com: ${clash.map(e => `${A.hm(e.start_time)} ${titleOf(e, nameOf)}`).join(', ')}. Colocar mesmo assim?`);
+      };
+      const bring = async (ev) => {
+        if (!okClash(ev.id)) return;
+        try { await release(); close(); await refresh(); await doMoveToDay(ui.events.find(x => x.id === ev.id) || ev, date, time, { checked: true }); }
+        catch (e) { console.error(e); alert('Erro: ' + (e.message || e)); }
+      };
+      m.querySelectorAll('[data-bring]').forEach(b => b.addEventListener('click', () => bring(ui.events.find(x => x.id === b.dataset.bring))));
+      q('#fl-fixed').addEventListener('click', () => { close(); openEventForm({ date, time, dur, fixed: true }); });
+      q('#fl-save').addEventListener('click', async () => {
+        const id = q('#fl-client').value;
+        if (!id) { q('#fl-msg').textContent = 'Escolha o aluno.'; q('#fl-msg').classList.add('error'); return; }
+        const from = other.find(x => x.id === q('#fl-how')?.value);
+        if (from) return bring(from);
+        if (!okClash()) return;
+        const repo = !!q('#fl-repo')?.checked;
+        const btn = q('#fl-save'); btn.disabled = true;
+        try {
+          await release();
+          const ev = await D.createEvent({ kind: repo ? 'reposicao' : 'treino', client_id: id, on_date: date, start_time: time, duration_min: dur, ...(repo ? { makeup_for: credit.id } : {}) });
+          close(); await refresh();
+          toast(`${nameOf(id)} entrou ${A.fmtDay(date)} às ${time}.`, repo ? null : { label: 'Tornar definitivo', fn: () => fixOneOff(ev) });
+        } catch (e) { console.error(e); btn.disabled = false; alert('Erro ao salvar: ' + (e.message || e)); }
+      });
+    });
   }
 
   // ----- horários fixos -----
@@ -398,6 +479,7 @@ export async function renderAgenda(main) {
       else if (['faltou', 'desmarcou', 'cancelado'].includes(act)) openAbsence(e, act);
       else if (act === 'move') openMove(e);
       else if (act === 'fix') openFix(e);
+      else if (act === 'fill') openFill({ date: e.on_date, time: A.hm(e.start_time), dur: e.duration_min || 60, target: e });
       else if (act === 'trip') openTrip(e);
       else if (act === 'up' || act === 'down') {
         const nb = A.neighbor(ui.events.filter(x => x.on_date === e.on_date), e, act === 'up' ? -1 : 1);
@@ -407,19 +489,6 @@ export async function renderAgenda(main) {
       else if (act === 'del') { if (confirm('Apagar este compromisso?')) { await D.deleteEvent(e.id); await refresh(); toast('Apagado.'); } }
       else if (act === 'cancel-one') { if (confirm('Só este dia? O horário fixo continua nos outros dias.')) { await D.setStatus(e.id, 'cancelado'); await refresh(); toast('Cancelado.'); } }
     } catch (err) { console.error(err); alert('Erro: ' + (err.message || err)); }
-  }
-
-  // ----- horário vago: tocar abre "colocar aluno" -----
-  function openVago(date, time, dur) {
-    openModal(`<div class="pc-sum-title">🟢 Horário vago</div>
-      <div class="admin-row-sub">${A.fmtDay(date)} às ${time} · ${dur} min. Escolha como encaixar um aluno:</div>
-      <div class="ag-quick"><button class="admin-btn primary" data-v2="fixed">🔁 Aluno fixo, toda semana neste horário</button><button class="admin-btn" data-v2="once">Só neste dia</button></div>
-      <div class="admin-row-sub">Dica: você também pode arrastar um nome da agenda até este quadrado verde.</div>
-      <div class="pc-modal-actions"><button class="admin-btn" data-close>Fechar</button></div>`,
-    (m, close) => m.addEventListener('click', (c) => {
-      const b = c.target.closest('[data-v2]'); if (!b) return;
-      close(); openEventForm({ date, time, dur, fixed: b.dataset.v2 === 'fixed' });
-    }));
   }
 
   function openVagaForm({ date = ui.date, time = '10:00', dur = 60 } = {}) {
@@ -474,7 +543,8 @@ export async function renderAgenda(main) {
     const isClient = !!ev.client_id, attend = A.canReorder(ev);
     const b = (act, label, cls = '') => `<button class="admin-btn ${cls}" data-q="${act}">${label}</button>`;
     const items = [];
-    if (attend && isClient) items.push(b('week', '✈ Avisou que não vem esta semana', 'primary'));
+    if (attend && isClient) items.push(b('fill', '🔄 Colocar outro aluno neste horário', 'primary'), b('week', '✈ Avisou que não vem esta semana'));
+    if (ev.on_date >= D.todayIso() && A.isFreed(ev, ui.events)) items.push(b('fill', '+ Colocar outro aluno neste horário', 'primary'));
     if (attend) items.push(b('done', '✓ Veio', ''), b('faltou', 'Faltou'), b('desmarcou', 'Desmarcou só este dia'), b('move', 'Mover'));
     if (A.canFix(ev) && ev.orig_date) items.push(b('fix', '📌 Tornar definitivo (horário novo toda semana)', 'primary'));
     if (!attend && ev.status !== 'agendado') {
@@ -541,7 +611,7 @@ export async function renderAgenda(main) {
       if (v && confirm(`Remover o horário vago de ${A.DOW_LONG[v.weekday].toLowerCase()} às ${A.hm(v.start_time)}?`)) { try { await D.removeVaga(v.id); await refresh(); toast('Horário vago removido.'); } catch (e) { console.error(e); alert('Erro: ' + (e.message || e)); } }
       return;
     }
-    if (t.dataset.vago) { const [d, tm, du] = t.dataset.vago.split('|'); openVago(d, tm, Number(du) || 60); return; }
+    if (t.dataset.vago) { const [d, tm, du] = t.dataset.vago.split('|'); openFill({ date: d, time: tm, dur: Number(du) || 60 }); return; }
     if (t.dataset.quick) { const q = ui.events.find(x => x.id === t.dataset.quick); if (q) openQuick(q); return; }
     if (t.dataset.act) {
       const e = ui.events.find(x => x.id === t.dataset.id);
@@ -574,7 +644,7 @@ export async function renderAgenda(main) {
     const sel = drag.kind === 'grip' ? '.ag-card[data-ev], .ag-card.vago' : '.ag-mini[data-ev], .ag-mini.vago, .ag-col[data-date]';
     const t = el.closest(sel);
     if (!t || t === drag.src || !main.contains(t)) return null;
-    if (t.dataset.ev) { const o = ui.events.find(x => x.id === t.dataset.ev); return o && A.canReorder(o) ? t : null; }
+    if (t.dataset.ev) { const o = ui.events.find(x => x.id === t.dataset.ev); return o && A.canDropOn(o) && o.id !== drag.ev.id ? t : null; }
     return t;
   };
   const clearTarget = () => { main.querySelectorAll('.ag-drop').forEach(n => n.classList.remove('ag-drop')); };
@@ -614,7 +684,10 @@ export async function renderAgenda(main) {
     suppressClick = true; setTimeout(() => { suppressClick = false; }, 0);
     if (cancelled || !d.target) return;
     if (d.target.dataset.vago) { const [vd, vt] = d.target.dataset.vago.split('|'); await doMoveToDay(d.ev, vd, vt); }
-    else if (d.target.dataset.ev) { const other = ui.events.find(x => x.id === d.target.dataset.ev); if (other) await doSwap(d.ev, other); }
+    else if (d.target.dataset.ev) {
+      const other = ui.events.find(x => x.id === d.target.dataset.ev);
+      if (other) await (A.canReorder(other) ? doSwap(d.ev, other) : doMoveToDay(d.ev, other.on_date, A.hm(other.start_time))); // quem não vem: ocupa o lugar
+    }
     else if (d.target.dataset.date) await doMoveToDay(d.ev, d.target.dataset.date);
   };
   // com o nome "pego" na ponta do dedo, a página não rola junto
@@ -627,6 +700,10 @@ export async function renderAgenda(main) {
 // ---------- HTML ----------
 
 const nowHmStr = () => { const n = new Date(); return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; };
+function greens(ui, days, today) {
+  const vs = A.openVagas(ui.vagas, ui.events, days, today, nowHmStr());
+  return [...vs, ...A.movedOutSpots(ui.events, days, today, vs)];
+}
 function vagoCardHtml(v) {
   const key = `${v.on_date}|${v.start_time}|${v.duration_min}`;
   return `<div class="ag-card vago" data-vago="${key}"><div class="ag-time"><b>${v.start_time}</b><span>${A.endTime(v.start_time, v.duration_min)}</span></div>
@@ -676,7 +753,7 @@ function dayHtml(ui, nameOf, today) {
     ${ui.unmarked.length ? `<div class="pc-note warn">⚠ ${ui.unmarked.length} atendimento(s) passado(s) sem registro de presença. <button class="pc-link" data-day="${oldest.on_date}">Ver o mais antigo (${A.fmtDay(oldest.on_date)})</button></div>` : ''}
     ${att.length ? `<div class="admin-row-sub ag-sum">${att.length} atendimento(s)${c('feito') ? ` · ${c('feito')} compareceram` : ''}${c('faltou') + c('desmarcou') ? ` · ${c('faltou') + c('desmarcou')} falta(s)` : ''}${c('cancelado') ? ` · ${c('cancelado')} cancelado(s)` : ''}</div>` : ''}
     <div class="ag-list">${(() => {
-      const vs = A.openVagas(ui.vagas, ui.events, [ui.date], today, nowHmStr());
+      const vs = greens(ui, [ui.date], today);
       const items = [...evs.map(e => ({ t: A.hm(e.start_time), html: cardHtml(e, ui, nameOf, today) })), ...vs.map(v => ({ t: v.start_time, html: vagoCardHtml(v) }))].sort((a, b) => a.t.localeCompare(b.t));
       return items.map(i => i.html).join('') || `<div class="admin-empty">Nada marcado pra este dia.<br>Use <b>+ Novo</b> ou cadastre os horários fixos dos alunos.</div>`;
     })()}</div>`;
@@ -691,7 +768,7 @@ function cardHtml(ev, ui, nameOf, today) {
   const actions = [];
   if (ev.status === 'agendado') {
     if (attend) actions.push(btn('done', '✓ Veio', 'ok'), btn('faltou', 'Faltou'), btn('desmarcou', 'Desmarcou'), btn('cancelado', 'Cancelei'));
-    if (attend && isClient) actions.push(btn('trip', '✈ Viaja'));
+    if (attend && isClient) actions.push(btn('trip', '✈ Viaja'), btn('fill', '🔄 Trocar aluno'));
     if (ev.kind === 'lembrete') actions.push(btn('done', '✓ Feito', 'ok'));
     actions.push(btn('move', 'Mover'));
     if (A.canFix(ev) && ev.orig_date) actions.push(btn('fix', '📌 Tornar definitivo', 'ok'));
@@ -701,6 +778,8 @@ function cardHtml(ev, ui, nameOf, today) {
     actions.push(btn('undo', 'Desfazer'));
     if (ev.generates_credit && A.ABSENCES.includes(ev.status) && ui.credits.some(c => c.id === ev.id)) actions.push(btn('repo', 'Marcar reposição', 'ok'));
   }
+  const freed = ev.on_date >= today && A.isFreed(ev, ui.events);
+  if (freed) actions.unshift(btn('fill', '+ Colocar outro aluno', 'ok'));
   if (!ev.slot_id) actions.push(btn('del', 'Apagar'));
   const phone = ui.byId[ev.client_id]?.phone;
   const c = ui.byId[ev.client_id];
@@ -721,6 +800,7 @@ function cardHtml(ev, ui, nameOf, today) {
         ${ev.generates_credit && A.ABSENCES.includes(ev.status) ? `<span class="pc-badge warn">gera reposição</span>` : ''}
         ${ev.makeup_for ? `<span class="pc-badge phase">reposição</span>` : ''}
         ${ev.kind === 'bloqueio' && ev.status === 'cancelado' ? `<span class="pc-badge up">liberado neste dia</span>` : ''}
+        ${freed ? `<span class="pc-badge up">horário livre neste dia</span>` : ''}
         ${needs ? `<span class="pc-badge warn">marque se veio</span>` : ''}
       </div>
       ${ev.note ? `<div class="ag-note">${esc(ev.note)}</div>` : ''}
@@ -737,7 +817,7 @@ function weekHtml(ui, nameOf, today) {
     <div class="admin-row-sub ag-hint">Segure um nome e arraste: pra outro nome (troca os horários) ou pra outro dia (mantém a hora). Toque num nome pra ver as opções. <span class="ag-leg red"></span> avisou que não vem · <span class="ag-leg green"></span> horário vago (toque ou arraste um nome até ele)</div>
     <div class="ag-week">${days.map(d => {
       const evs = ui.events.filter(e => e.on_date === d).sort((a, b) => a.start_time.localeCompare(b.start_time));
-      const vs = A.openVagas(ui.vagas, ui.events, [d], today, nowHmStr());
+      const vs = greens(ui, [d], today);
       const items = [...evs.map(e => ({ t: A.hm(e.start_time), e })), ...vs.map(v => ({ t: v.start_time, v }))].sort((a, b) => a.t.localeCompare(b.t));
       return `<div class="ag-col ${d === today ? 'today' : ''}" data-date="${d}"><button class="ag-colhead" data-day="${d}">${A.fmtDay(d)}</button>
         ${items.map(({ e, v }) => v ? `<button class="ag-mini vago" data-vago="${v.on_date}|${v.start_time}|${v.duration_min}"><b>${v.start_time}</b> Vago</button>` : `<button class="ag-mini k-${e.kind} s-${e.status} ${A.isLunch(e) ? 'lunch' : ''} ${A.isTrip(e) ? 'trip' : ''} ${A.canReorder(e) ? 'drag' : ''}" data-quick="${e.id}" data-ev="${e.id}"><b>${A.hm(e.start_time)}</b> ${esc(titleOf(e, nameOf).split(' ').slice(0, 2).join(' '))}${A.isTrip(e) ? ' <small>✈ Viagem</small>' : e.status !== 'agendado' && e.kind !== 'bloqueio' ? ` <small>${A.STATUS[e.status].label}</small>` : ''}</button>`).join('') || '<div class="ag-empty">—</div>'}</div>`;

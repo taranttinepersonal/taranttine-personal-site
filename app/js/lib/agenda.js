@@ -189,3 +189,27 @@ export function openVagas(vagas, events, days, todayIso, nowHm) {
   }
   return out.sort((a, b) => (a.on_date + a.start_time).localeCompare(b.on_date + b.start_time));
 }
+
+// ---------- reorganizar o dia ----------
+// Horário que ficou livre só neste dia: quem estava nele não vem (ou o bloqueio foi liberado)
+// e ninguém ocupou ainda. Serve pra soltar outro nome em cima ou colocar outro aluno.
+export function isFreed(ev, events) {
+  if (!ABSENCES.includes(ev.status) || ev.kind === 'lembrete') return false;
+  return conflictsWith(ev, events).length === 0;
+}
+// Pode receber um nome arrastado: troca (atendimento agendado) ou ocupa o lugar (quem não vem)
+export function canDropOn(target) { return canReorder(target) || (ABSENCES.includes(target.status) && target.kind !== 'lembrete'); }
+// Horários que ficaram vazios porque o atendimento foi movido dali: aparecem em verde naquele dia.
+// taken = vagas verdes já na tela (pra não repetir).
+export function movedOutSpots(events, days, todayIso, taken = []) {
+  const out = [];
+  for (const e of events) {
+    if (!e.orig_date || !ATTEND_KINDS.includes(e.kind) || !days.includes(e.orig_date) || e.orig_date < todayIso) continue;
+    const spot = { on_date: e.orig_date, start_time: hm(e.orig_time), duration_min: e.duration_min || 60 };
+    const here = (x) => x.on_date === spot.on_date && overlaps(spot, x);
+    // quem já está no horário (ativo ou marcado como ausente, que tem o próprio cartão) conta
+    if (events.some(x => x.kind !== 'lembrete' && here(x)) || taken.some(here) || out.some(here)) continue;
+    out.push(spot);
+  }
+  return out;
+}
