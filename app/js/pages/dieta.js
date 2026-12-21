@@ -1,6 +1,8 @@
 import { signOut } from '../auth.js';
 import { fetchVisibleDiet, getDietFileUrl } from '../lib/diet.js';
 import { fetchEntriesForDate, saveEntry } from '../lib/nutrition.js';
+import { planPrintHtml } from '../lib/planDoc.js';
+import { consultaDocHtml } from '../lib/consultaDoc.js';
 
 export async function renderDiet(session) {
   const root = document.getElementById('app-root');
@@ -142,6 +144,7 @@ async function renderPlan(host, clientId, plan, session) {
         ${plan.suplementos?.length ? `<div class="pl-glass pl-orient"><div class="pl-lbl">Suplementação</div>${plan.suplementos.map(x => `<div class="pl-supp"><b>💊 ${esc(x.nome)}</b><span>${esc(x.dose)} · ${esc(x.horario)}</span></div>`).join('')}</div>` : ''}
         ${plan.orientacoes?.length ? `<div class="pl-glass pl-orient"><div class="pl-lbl">Orientações</div>${plan.orientacoes.map(o => `<p>✅ ${esc(o)}</p>`).join('')}</div>` : ''}
         <div class="pl-foot">${plan.agua_l ? `💧 Água: ${String(plan.agua_l).replace('.', ',')} L por dia` : ''}${plan.retorno ? ` · 📅 Retorno: ${fmtDate(plan.retorno)}` : ''}</div>
+        <button class="pl-b2" data-doc style="width:100%;padding:13px;border-radius:14px;font-weight:600;font-size:13.5px;font-family:inherit;cursor:pointer;">📄 ${plan.documento ? 'Meu documento da consulta (PDF)' : 'Meu plano em PDF'}</button>
         <div class="login-message" id="pl-msg"></div>
       </div>
     `;
@@ -175,6 +178,7 @@ async function renderPlan(host, clientId, plan, session) {
   host.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.doc != null) return openDoc(plan);
     if (b.dataset.open != null) { openMeal = Number(b.dataset.open); render(); window.scrollTo(0, 0); return; }
     if (b.dataset.back != null) { openMeal = null; render(); return; }
     if (b.dataset.swap) {
@@ -213,6 +217,23 @@ async function renderPlan(host, clientId, plan, session) {
   });
 
   render();
+}
+
+// Abre o documento por cima do app (funciona também instalado na tela inicial).
+function openDoc(plan) {
+  const logo = `${location.origin}/app/icons/icon-512.png`;
+  const html = plan.documento ? consultaDocHtml(plan.documento, plan, logo) : planPrintHtml(plan, logo);
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;inset:0;z-index:100;background:#0e0e10;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);';
+  box.innerHTML = `<div class="pl-btns" style="margin:0;padding:10px 14px;"><button class="pl-b2" data-x>← Voltar</button><button class="pl-b1" data-p>Salvar PDF</button></div>
+    <iframe title="Meu documento" style="flex:1;border:0;background:#fff;width:100%;"></iframe>`;
+  const frame = box.querySelector('iframe');
+  frame.srcdoc = html;
+  const close = () => { box.remove(); window.removeEventListener('hashchange', close); };
+  box.querySelector('[data-x]').addEventListener('click', close);
+  box.querySelector('[data-p]').addEventListener('click', () => { frame.contentWindow.focus(); frame.contentWindow.print(); });
+  window.addEventListener('hashchange', close);
+  document.body.appendChild(box);
 }
 
 function untilText(hora) {

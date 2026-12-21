@@ -20,7 +20,9 @@ const GOALS = [['emagrecimento', 'Emagrecimento'], ['manutencao', 'Manutenção'
 const ROLE_LABEL = { P: 'proteína', C: 'carbo', G: 'gordura', L: 'livre', X: 'porção fixa' };
 const STATUS_LABEL = { ok: '✅ ok', passou: '⚠️ passou', faltou: '⚠️ faltou' };
 
-export async function renderPrescription(main, clientId) {
+// opts (usado pela Consulta): embedded esconde cabeçalho, roteiro e botões de
+// entrega; goalText é o objetivo digitado na consulta. Devolve { getPlan }.
+export async function renderPrescription(main, clientId, opts = {}) {
   main.innerHTML = `<div class="admin-empty">Carregando a prescrição...</div>`;
   main.closest('.admin-shell')?.classList.add('wide');
 
@@ -43,14 +45,14 @@ export async function renderPrescription(main, clientId) {
     r1: anam.etapa1?.respostas, r2: anam.etapa2?.respostas, checkins: recentCheckins, labs,
   });
   const models = mergeModels(modelRows);
-  const excluded = excludedFoods(anam.etapa1, taco, models);
+  const excluded = excludedFoods(anam.etapa1, taco, models, anam.etapa2);
   const draftKey = `prescricao-rascunho-${clientId}`;
 
   const fresh = () => ({
     weightKg: bodyComp.weightKg ?? '',
     bodyFatPct: bodyComp.bodyFatPct ?? '',
     activity: 'moderado',
-    goal: guessGoal(hints.goal),
+    goal: guessGoal(opts.goalText || hints.goal),
     hormoneUse: !!hints.hormoneUse,
     plantCredit: 50,
     linha: 'padrao',
@@ -64,6 +66,30 @@ export async function renderPrescription(main, clientId) {
   let st;
   try { st = JSON.parse(localStorage.getItem(draftKey)) || fresh(); } catch { st = fresh(); }
   st = { ...deliveryDefaults(st.weightKg), supps: {}, linha: 'padrao', carbMax: '', ...st };
+  // Medida nova registrada depois do rascunho (na consulta, na avaliação ou
+  // pelo aluno) entra no cálculo; ajustes feitos à mão valem até lá.
+  const bodyStamp = `${bodyComp.weightKg}|${bodyComp.bodyFatPct}`;
+  if (st.bodyStamp !== bodyStamp) {
+    if (bodyComp.weightKg) { st.weightKg = bodyComp.weightKg; st.agua = deliveryDefaults(bodyComp.weightKg).agua; }
+    if (bodyComp.bodyFatPct) st.bodyFatPct = bodyComp.bodyFatPct;
+    st.bodyStamp = bodyStamp;
+  }
+  if (st.retorno && st.retorno < localISO()) st.retorno = deliveryDefaults(st.weightKg).retorno;
+  // Mudou o que o paciente não come (anamnese ou alergia): troca as refeições
+  // que ficaram com alimento proibido, quando existe outra opção limpa.
+  const exclStamp = [...excluded].map(String).sort().join(',');
+  if (st.exclStamp !== exclStamp) {
+    const dirty = code => models.find(m => m.code === code)?.items.some(([id]) => excluded.has(id));
+    if (st.models) {
+      const auto = autoSelectModels(st.slots, excluded, modelsForLinha(models, st.linha).length ? modelsForLinha(models, st.linha) : models);
+      st.models = st.models.map((code, i) => {
+        if (!dirty(code) || dirty(auto[i])) return code;
+        if (st.edits) delete st.edits[i];
+        return auto[i];
+      });
+    }
+    st.exclStamp = exclStamp;
+  }
   const healthText = [hints.medicamentos, hints.doencas, anam.etapa2?.respostas?.['Diagnóstico de transtorno alimentar'], anam.etapa2?.respostas?.['Alergias ou intolerâncias'], anam.etapa1?.respostas?.['Restrição por escolha'], labHealthText(latestByCode(labs), { idade: profile?.birth_date ? age(profile.birth_date) : null, sexo: profile?.sexo })].filter(x => x && !/^(nenhum|nenhuma|não|nao|-)$/i.test(String(x).trim())).join(' · ');
 
   function save() {
@@ -77,27 +103,89 @@ export async function renderPrescription(main, clientId) {
     const target = applyLinha(base, st.linha, st.carbMax === '' ? null : st.carbMax);
     const mts = mealTargets(target, st.slots);
     const pool = modelsForLinha(models, st.linha);
-    if (!st.models || st.models.length !== st.slots.length) st.models = autoSelectModels(st.slots, excluded, pool.length ? pool : models);
-    const meals = st.slots.map((s, i) => {
-      if (!s.ativo) return null;
-      const model = models.find(m => m.code === st.models[i]) || models.find(m => m.tipo === s.tipo);
-      return { model, ...buildMeal(model, mts[i], taco, excluded, st.edits[i] || {}, { plantCredit: st.plantCredit / 100 }) };
+    // distância da refeição montada até a meta (calorias pesam mais)
+    const off = (got, goal) => (goal ? Math.abs(got - goal) / goal : 0);
+    const score = (model, i) => {
+      const { tot } = buildMeal(model, mts[i], taco, excluded, {}, { plantCredit: st.plantCredit / 100 });
+      return off(tot.kcal, mts[i].kcal) * 2 + off(tot.prot, mts[i].prot) * 1.5 + off(tot.gord, mts[i].gord) * 0.5;
+    };
+    if (!st.models || st.models.length !== st.slots.length) st.models = autoSelectModels(st.slots, excluded, pool.length ? pool : models, score);
+    const chosen = st.slots.map((s, i) => (s.ativo ? models.find(m => m.code === st.models[i]) || models.find(m => m.tipo === s.tipo) : null));
+    const meals = buildDay(chosen, target, mts, st.edits);
+    const day = sumMeals(meals);
+    let mealsB = null;
+    if (st.opcaoB) {
+      // o segundo cardápio evita repetir os modelos do primeiro e os dele mesmo
+      const usedB = new Set();
+      const chosenB = st.slots.map((s, i) => {
+        if (!s.ativo) return null;
+        const cands = candidatesB(i);
+        const rank = m => score(m, i) + (st.models.includes(m.code) ? 0.15 : 0) + (usedB.has(m.code) ? 0.5 : 0);
+        const model = cands.find(m => m.code === st.modelsB?.[i])
+          || cands.filter(m => m.code !== st.models[i]).sort((x, y) => rank(x) - rank(y))[0] || chosen[i];
+        usedB.add(model.code);
+        return model;
+      });
+      mealsB = buildDay(chosenB, target, mts, {});
+    }
+    return { target, mts, meals, day, mealsB };
+  }
+
+  // Monta o dia. Cada refeição bate a própria meta, mas porções fixas e a
+  // proteína vegetal costumam somar acima do total: a diferença do dia é
+  // redistribuída em carboidrato e gordura. A calibração ignora os gramas
+  // digitados à mão, para um ajuste numa refeição não mexer nas outras.
+  function buildDay(chosen, target, mts, edits) {
+    const build = (goals, withGrams) => chosen.map((model, i) => {
+      if (!model) return null;
+      const e = edits[i] || {};
+      return { model, ...buildMeal(model, goals[i], taco, excluded, withGrams ? e : { swaps: e.swaps }, { plantCredit: st.plantCredit / 100 }) };
     });
-    const day = meals.filter(Boolean).reduce((a, m) => ({
+    const totalGoal = mts.reduce((a, m) => a + m.kcal, 0) || 1;
+    let goals = mts;
+    for (let k = 0; k < 4; k++) {
+      const gap = sumMeals(build(goals, false)).kcal - target.calories;
+      if (Math.abs(gap) <= target.calories * 0.03) break;
+      goals = goals.map((g, i) => {
+        const share = mts[i].kcal / totalGoal;
+        return { ...g, carb: Math.max(0, g.carb - gap * share * 0.7 / 4), gord: Math.max(0, g.gord - gap * share * 0.3 / 9) };
+      });
+    }
+    return build(goals, true);
+  }
+
+  function sumMeals(meals) {
+    return meals.filter(Boolean).reduce((a, m) => ({
       kcal: a.kcal + m.tot.kcal, prot: a.prot + m.tot.prot, carb: a.carb + m.tot.carb, gord: a.gord + m.tot.gord,
     }), { kcal: 0, prot: 0, carb: 0, gord: 0 });
-    return { target, mts, meals, day };
+  }
+
+  // Modelos possíveis para o segundo cardápio daquela refeição.
+  function candidatesB(i) {
+    const pool = modelsForLinha(models, st.linha);
+    const same = (pool.length ? pool : models).filter(m => m.tipo === st.slots[i].tipo);
+    const clean = same.filter(m => !m.items.some(([id]) => excluded.has(id)));
+    return clean.length ? clean : same;
+  }
+
+  // Alimentos que continuam no cardápio apesar de estarem fora da lista do
+  // paciente (não havia troca possível no mesmo grupo).
+  function conflictsOf(c) {
+    const names = [...c.meals, ...(c.mealsB || [])].filter(Boolean)
+      .flatMap(m => m.items.filter(it => (it.g > 0 || it.livre) && excluded.has(it.id)).map(it => it.nome));
+    return [...new Set(names)];
   }
 
   function render() {
     const y = window.scrollY;
     const c = compute();
+    const conflicts = c ? conflictsOf(c) : [];
     main.innerHTML = `
-      <div class="admin-header">
+      ${opts.embedded ? '' : `<div class="admin-header">
         <div class="admin-title">${esc(profile?.full_name || '')} · Prescrição</div>
-        <a href="#/cliente/${clientId}/nutricao" class="admin-btn">← Nutrição</a>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;"><a href="#/cliente/${clientId}/consulta" class="admin-btn primary">Consulta e documento</a><a href="#/cliente/${clientId}/nutricao" class="admin-btn">← Nutrição</a></div>
       </div>
-      ${renderAme()}
+      ${renderAme()}`}
       ${screeningHtml(triagem, esc)}
       <div class="rx-grid">
         ${renderClientCard()}
@@ -108,12 +196,13 @@ export async function renderPrescription(main, clientId) {
       ${c && st.linha !== 'padrao' ? renderAnimalCard(c) : ''}
       ${c ? c.meals.map((m, i) => (m ? renderMeal(i, m, c.mts[i]) : '')).join('') : ''}
       ${c ? renderSupplements() : ''}
-      ${c ? renderDelivery() : ''}
+      ${c ? renderDelivery(c) : ''}
+      ${conflicts.length ? `<div class="rx-alert">⚠️ Ainda no cardápio, mas fora da lista do paciente: <b>${esc(conflicts.join(', '))}</b>. Troque na coluna "Trocar por" ou escolha outra refeição.</div>` : ''}
       <div class="admin-card rx-actions">
         <button class="admin-btn" id="rx-reset">↺ Remontar automaticamente</button>
-        <button class="admin-btn primary" id="rx-pdf" ${c ? '' : 'disabled'}>📄 Gerar PDF</button>
+        ${opts.embedded ? '' : `<button class="admin-btn primary" id="rx-pdf" ${c ? '' : 'disabled'}>📄 Gerar PDF</button>
         <button class="admin-btn primary" id="rx-send" ${c ? '' : 'disabled'}>📲 Enviar para o app</button>
-        <button class="admin-btn primary" id="rx-wa" ${c ? '' : 'disabled'}>💬 WhatsApp</button>
+        <button class="admin-btn primary" id="rx-wa" ${c ? '' : 'disabled'}>💬 WhatsApp</button>`}
         <span class="admin-row-sub">Rascunho salvo automaticamente neste navegador.</span>
         <div class="admin-msg" id="rx-msg"></div>
       </div>
@@ -208,13 +297,20 @@ export async function renderPrescription(main, clientId) {
     `;
   }
 
-  function renderDelivery() {
+  function renderDelivery(c) {
+    const b = c.mealsB ? sumMeals(c.mealsB) : null;
     return `
+      <div class="admin-card admin-form">
+        <div class="admin-section-title" style="margin-top:0;">Segundo cardápio</div>
+        <label class="rx-check rx-b-check"><input type="checkbox" data-k="opcaoB" ${st.opcaoB ? 'checked' : ''}> Incluir uma variação (mesmas metas, outros pratos)</label>
+        ${c.mealsB ? `${c.mealsB.map((m, i) => (m ? `<div class="rx-b"><span>${esc(st.slots[i].nome)}</span><select data-modelb="${i}">${candidatesB(i).map(x => `<option value="${x.code}" ${x.code === m.model.code ? 'selected' : ''}>${x.code} · ${esc(x.nome)}</option>`).join('')}</select><small>${Math.round(m.tot.kcal)} kcal · P ${Math.round(m.tot.prot)}</small></div>` : '')).join('')}
+          <div class="admin-row-sub">Total da variação: ${Math.round(b.kcal)} kcal · P ${Math.round(b.prot)} g (meta ${c.target.calories} kcal · P ${c.target.protein_g} g).</div>` : ''}
+      </div>
       <div class="admin-card admin-form">
         <div class="admin-section-title" style="margin-top:0;">Entrega</div>
         <div class="field-row">
           <div><label>Água (L por dia)</label><input type="number" step="0.1" data-k="agua" value="${esc(st.agua)}"></div>
-          <div><label>Próximo retorno</label><input type="date" data-k="retorno" value="${esc(st.retorno)}"></div>
+          ${opts.embedded ? '' : `<div><label>Próximo retorno</label><input type="date" data-k="retorno" value="${esc(st.retorno)}"></div>`}
         </div>
         <label>Orientações (uma por linha)</label>
         <textarea data-k="orient" rows="4">${esc(st.orient)}</textarea>
@@ -228,7 +324,7 @@ export async function renderPrescription(main, clientId) {
   // sem depender de recalcular depois.
   function buildPlan(c) {
     const MEAL_TYPE = { cafe: 'cafe', almoco: 'almoco', jantar: 'jantar' };
-    const refeicoes = c.meals.map((m, i) => {
+    const toRefeicoes = meals => meals.map((m, i) => {
       if (!m) return null;
       const s = st.slots[i];
       const itens = m.items.filter(it => it.livre || it.g > 0);
@@ -246,6 +342,8 @@ export async function renderPrescription(main, clientId) {
         trocas,
       };
     }).filter(Boolean);
+    const refeicoes = toRefeicoes(c.meals);
+    const w = Number(st.weightKg) || 1;
     return {
       versao: 1,
       entregue_em: localISO(),
@@ -262,6 +360,11 @@ export async function renderPrescription(main, clientId) {
         dose: st.supps[x.id].dose ?? defaultDose(x, st.weightKg), horario: st.supps[x.id].horario ?? x.horario, cuidado: x.cuidado,
       })),
       refeicoes,
+      ...(c.mealsB ? { refeicoes_b: toRefeicoes(c.mealsB) } : {}),
+      calculo: {
+        basal: c.target.bmr, atividade: (ACTIVITY.find(a => a[0] === st.activity)?.[1] || '').replace(/ \(.*/, ''), objetivo: st.goal,
+        gordura: Number(st.bodyFatPct) || null, protKg: Math.round(c.target.protein_g / w * 10) / 10,
+      },
     };
   }
 
@@ -437,6 +540,7 @@ export async function renderPrescription(main, clientId) {
         st.slots = slotsForLinha(st.linha);
         st.carbMax = '';
         st.models = null;
+        st.modelsB = null;
         st.edits = {};
         st.orient = deliveryDefaults(st.weightKg, st.linha).orient;
       }
@@ -446,6 +550,9 @@ export async function renderPrescription(main, clientId) {
     } else if (el.dataset.supp) {
       const cur = st.supps[el.dataset.supp] = st.supps[el.dataset.supp] || {};
       cur[el.dataset.sf] = el.type === 'checkbox' ? el.checked : el.value;
+    } else if (el.dataset.modelb != null) {
+      st.modelsB = st.modelsB || [];
+      st.modelsB[Number(el.dataset.modelb)] = el.value;
     } else if (el.dataset.model != null) {
       const i = Number(el.dataset.model);
       st.models[i] = el.value;
@@ -474,6 +581,7 @@ export async function renderPrescription(main, clientId) {
     const msg = document.getElementById('rx-msg');
     if (id === 'rx-reset') {
       st.models = null;
+      st.modelsB = null;
       st.edits = {};
       save();
       render();
@@ -509,6 +617,19 @@ export async function renderPrescription(main, clientId) {
   });
 
   render();
+  if (opts.embedded) save();
+
+  return {
+    getPlan() {
+      const c = compute();
+      if (!c) return null;
+      const t = c.target;
+      return {
+        plan: buildPlan(c), conflicts: conflictsOf(c),
+        off: [statusOf(c.day.kcal, t.calories, 0.05) !== 'ok' && 'calorias', statusOf(c.day.prot, t.protein_g, 0.10) !== 'ok' && 'proteína'].filter(Boolean),
+      };
+    },
+  };
 }
 
 const ORIENT_ANIMAL = [

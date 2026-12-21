@@ -1,4 +1,5 @@
 import { supabase } from '../supabaseClient.js';
+import { calcBodyFat, sumSkinfolds } from './skinfold.js';
 
 export async function fetchTarget(clientId) {
   const { data, error } = await supabase
@@ -13,17 +14,17 @@ export async function fetchTarget(clientId) {
   return data;
 }
 
-// Puxa peso + %gordura mais recentes já registrados na Avaliação, priorizando
-// bioimpedância (os dois valores vêm medidos juntos, no mesmo aparelho) sobre
-// o autorrelato em Evolução.
+// Peso e %gordura para o cálculo: sempre a medida MAIS RECENTE, venha da
+// bioimpedância, das dobras ou do registro de evolução (inclusive o que é
+// digitado na consulta). Em datas iguais vale bioimpedância, depois dobras.
 export async function fetchBodyComposition(clientId) {
-  const [{ data: profile }, { data: bio }, { data: entries }] = await Promise.all([
+  const [{ data: profile }, { data: bio }, { data: entries }, { data: skin }] = await Promise.all([
     supabase.from('profiles').select('birth_date, sexo').eq('id', clientId).single(),
     supabase.from('bioimpedance_assessments').select('recorded_at, peso, percentual_gordura, taxa_metabolica_basal')
-      .eq('client_id', clientId).order('recorded_at', { ascending: false }).limit(1),
+      .eq('client_id', clientId).order('recorded_at', { ascending: false }).limit(6),
     supabase.from('progress_entries').select('recorded_at, weight_kg, body_fat_pct')
-      .eq('client_id', clientId).not('weight_kg', 'is', null).not('body_fat_pct', 'is', null)
-      .order('recorded_at', { ascending: false }).limit(1),
+      .eq('client_id', clientId).not('weight_kg', 'is', null).order('recorded_at', { ascending: false }).limit(12),
+    supabase.from('skinfold_assessments').select('*').eq('client_id', clientId).order('recorded_at', { ascending: false }).limit(1),
   ]);
 
   const age = profile?.birth_date ? calcAge(profile.birth_date) : null;
@@ -32,13 +33,28 @@ export async function fetchBodyComposition(clientId) {
   // Basal que a própria balança de bioimpedância mostra — guardado à parte
   // pra aparecer ao lado do calculado, sem misturar os dois.
   const deviceBmr = bio?.[0]?.taxa_metabolica_basal ? Math.round(Number(bio[0].taxa_metabolica_basal)) : null;
-  if (bio?.[0]?.peso && bio[0].percentual_gordura) {
-    return { weightKg: Number(bio[0].peso), bodyFatPct: Number(bio[0].percentual_gordura), source: 'bioimpedância', recordedAt: bio[0].recorded_at, age, sexo, deviceBmr };
+
+  const weights = [], fats = [];
+  (bio || []).forEach(b => {
+    if (b.peso) weights.push({ v: Number(b.peso), at: b.recorded_at, rank: 0 });
+    if (b.percentual_gordura) fats.push({ v: Number(b.percentual_gordura), at: b.recorded_at, rank: 0, source: 'bioimpedância' });
+  });
+  const sk = skin?.[0];
+  if (sk) {
+    const s = sk.sexo || (String(sexo || '').toUpperCase().startsWith('F') ? 'F' : 'M');
+    const r = calcBodyFat({ sexo: s, age, sum: sumSkinfolds(sk) });
+    if (r?.bodyFatPct > 0) fats.push({ v: Math.round(r.bodyFatPct * 10) / 10, at: sk.recorded_at, rank: 1, source: 'dobras' });
   }
-  if (entries?.[0]) {
-    return { weightKg: Number(entries[0].weight_kg), bodyFatPct: Number(entries[0].body_fat_pct), source: 'evolução', recordedAt: entries[0].recorded_at, age, sexo, deviceBmr };
-  }
-  return { weightKg: null, bodyFatPct: null, source: null, recordedAt: null, age, sexo, deviceBmr };
+  (entries || []).forEach(e => {
+    weights.push({ v: Number(e.weight_kg), at: e.recorded_at, rank: 2 });
+    if (e.body_fat_pct) fats.push({ v: Number(e.body_fat_pct), at: e.recorded_at, rank: 2, source: 'evolução' });
+  });
+  const newest = (a, b) => String(b.at).localeCompare(String(a.at)) || a.rank - b.rank;
+  const w = weights.sort(newest)[0], f = fats.sort(newest)[0];
+  return {
+    weightKg: w?.v ?? null, bodyFatPct: f?.v ?? null, source: f?.source ?? (w ? 'evolução' : null),
+    recordedAt: f?.at ?? w?.at ?? null, weightAt: w?.at ?? null, age, sexo, deviceBmr,
+  };
 }
 
 const HORMONE_KEYWORDS = ['hormôni', 'hormoni', 'esteroide', 'estero', 'anabolizante', 'trt', 'testosterona'];

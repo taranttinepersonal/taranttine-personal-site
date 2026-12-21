@@ -1037,3 +1037,49 @@
 .ag-toast-btns { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
 .ag-toast-btns .ag-toast-btn { margin-left: 0; padding: 9px 16px; }
 .ag-toast-btn.ghost { background: transparent !important; border: 1px solid var(--black) !important; color: var(--black) !important; }
+
+/* Consulta de nutrição: etapas, listas de conferência e anamnese */
+.cj-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; position: sticky; top: 0; z-index: 20; background: var(--black); padding: 8px 0; }
+.cj-step { display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--black2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 2px; color: var(--muted); font: inherit; font-size: 11px; cursor: pointer; min-width: 0; }
+.cj-step i { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--border2); display: flex; align-items: center; justify-content: center; font-style: normal; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 13px; }
+.cj-step.ok i { border-color: #3fb28a; color: #3fb28a; }
+.cj-step.on { border-color: #cfa44e; color: var(--white); }
+.cj-step.on i { background: #cfa44e; border-color: #cfa44e; color: #17130b; }
+.cj-step span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.cj-nav { display: flex; justify-content: space-between; gap: 8px; }
+.cs-card-h { margin-bottom: 10px; }
+.cs-card-h b { display: block; font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 800; text-transform: uppercase; color: var(--white); }
+.cs-card-h small { color: var(--muted); font-size: 12px; }
+.cj-notes > summary { cursor: pointer; color: var(--white); font-weight: 700; font-size: 14px; }
+.cj-notes > summary small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+.cj-notes > div { margin-top: 10px; }
+.cj-list { display: flex; flex-direction: column; }
+.cj-li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border2); }
+.cj-li:last-child { border-bottom: 0; }
+.cj-li > i { flex: 0 0 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--border2); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; font-weight: 800; color: var(--muted); }
+.cj-li.ok > i { border-color: #3fb28a; color: #3fb28a; }
+.cj-li.warn > i { border-color: #e0a040; color: #e0a040; }
+.cj-li > div { flex: 1; min-width: 0; }
+.cj-li b { display: block; font-size: 13px; font-weight: 600; color: var(--white); }
+.cj-li span { font-size: 12px; color: var(--muted); }
+.cj-li .admin-btn { flex: 0 0 auto; }
+.cj-inc { margin-top: 12px; }
+.cs-an-b { margin-top: 6px; }
+.cs-an-t { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #ecca7e; margin: 14px 0 4px; }
+.cj-facts { display: flex; flex-direction: column; }
+.cj-fact { display: grid; grid-template-columns: minmax(110px, 1fr) 2fr; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border2); font-size: 13px; }
+.cj-fact span { color: var(--muted); font-size: 12px; }
+.cj-fact b { font-weight: 500; color: var(--text); white-space: pre-line; }
+.cj-scroll { overflow-x: auto; }
+.cj-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cj-table th, .cj-table td { padding: 6px 8px; border-bottom: 1px solid var(--border2); text-align: right; white-space: nowrap; }
+.cj-table th:first-child, .cj-table td:first-child { text-align: left; color: var(--muted); }
+.cj-table th { font-size: 11px; color: var(--muted); }
+.rx-b { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 0; font-size: 12.5px; }
+.rx-b small { color: var(--muted); white-space: nowrap; }
+.rx-check.rx-b-check { margin: 4px 0 8px !important; }
+@media (max-width: 560px) {
+  .cj-step { font-size: 9.5px; }
+  .rx-b { grid-template-columns: 1fr auto; } .rx-b span { grid-column: 1 / -1; }
+  .cj-li { flex-wrap: wrap; }
+}

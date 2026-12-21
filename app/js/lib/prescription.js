@@ -191,30 +191,36 @@ export const DEFAULT_SLOTS = [
 ];
 
 const MACRO_OF_ROLE = { P: 'prot', C: 'carb', G: 'gord' };
-const MEAT = [410, 377, 301, 439];
-const ANIMAL = [...MEAT, 488, 461, 448, 456, 507];
+// Todas as carnes e peixes dos modelos e das trocas (inclui a linha base animal).
+const MEAT = [410, 377, 301, 439, 344, 346, 381, 326, 370, 413, 398, 432, 317, 318, 356, 347, 353, 361, 342, 411, 430];
+const DAIRY = [448, 461, 456, 463, 469];
+const ANIMAL = [...MEAT, ...DAIRY, 488, 490, 262, 507];
 
 function norm(s) {
   return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
+const FISH = [301, 317, 318];
+const RED_MEAT = [377, 344, 346, 381, 326, 370, 356, 347, 353, 361, 342];
 const SYNONYMS = {
-  peixe: [301], carne: [377, 439], 'carne vermelha': [377], frango: [410], ovo: [488], ovos: [488],
-  leite: [448, 461, 456], lactose: [448, 461, 456], queijo: [461], iogurte: [448], feijao: [561, 567],
-  pao: [53, 52], gluten: [53, 52, 7], presunto: [439], mel: [507], castanha: [589], amendoim: [557],
+  peixe: FISH, peixes: FISH, carne: [...RED_MEAT, 439], porco: [432, 430, 439], frango: [410, 413, 398, 411],
+  ovo: [488, 490], ovos: [488, 490], leite: [...DAIRY, 262], lactose: DAIRY, queijo: [461, 463, 469], iogurte: [448], feijao: [561, 567],
+  pao: [53, 52], gluten: [53, 52, 7], trigo: [53, 52], presunto: [439], mel: [507], castanha: [589], castanhas: [589], amendoim: [557],
+  visceras: [356], figado: [356],
 };
 
 // Alimentos que este cliente não pode ou não quer comer, a partir da
-// anamnese (restrição por escolha + "não come de jeito nenhum").
-export function excludedFoods(etapa1, taco, models = MODELS) {
+// anamnese (restrição por escolha, "não come de jeito nenhum" e, da etapa 2,
+// alergias ou intolerâncias).
+export function excludedFoods(etapa1, taco, models = MODELS, etapa2 = null) {
   const r = etapa1?.respostas || {};
   const out = new Set();
   const restr = norm(r['Restrição por escolha']);
   if (restr.includes('vegano')) ANIMAL.forEach(id => out.add(id));
   else if (restr.includes('vegetariano')) MEAT.forEach(id => out.add(id));
-  if (restr.includes('lactose')) [448, 461, 456].forEach(id => out.add(id));
+  if (restr.includes('lactose')) DAIRY.forEach(id => out.add(id));
   if (restr.includes('gluten')) [53, 52, 7].forEach(id => out.add(id));
-  const dislikes = norm(r['Alimentos que não come de jeito nenhum']);
+  const dislikes = norm([r['Alimentos que não come de jeito nenhum'], etapa2?.respostas?.['Alergias ou intolerâncias']].filter(Boolean).join(', '));
   if (dislikes) {
     const words = dislikes.split(/[^a-z]+/).filter(w => w.length >= 3 && !['nao', 'come', 'nem', 'com', 'sem', 'que', 'tipo'].includes(w));
     words.forEach(w => (SYNONYMS[w] || []).forEach(id => out.add(id)));
@@ -250,14 +256,17 @@ export function mealTargets(target, slots) {
 }
 
 // Escolhe automaticamente um modelo por refeição, evitando alimentos
-// excluídos e repetindo o mínimo possível (almoço ≠ jantar).
-export function autoSelectModels(slots, excluded, models = MODELS) {
+// excluídos e repetindo o mínimo possível (almoço ≠ jantar). Com `score`
+// (menor = melhor), fica o modelo que mais se aproxima da meta da refeição.
+export function autoSelectModels(slots, excluded, models = MODELS, score = null) {
   const used = new Set();
-  return slots.map(s => {
+  return slots.map((s, i) => {
     const candidates = models.filter(m => m.tipo === s.tipo);
     const clean = candidates.filter(m => !m.items.some(([id]) => excluded.has(id)));
     const pool = clean.length ? clean : candidates;
-    const pick = pool.find(m => !used.has(m.code)) || pool[0];
+    const free = pool.filter(m => !used.has(m.code));
+    const options = free.length ? free : pool;
+    const pick = score && s.ativo ? [...options].sort((a, b) => score(a, i) - score(b, i))[0] : options[0];
     used.add(pick.code);
     return pick.code;
   });

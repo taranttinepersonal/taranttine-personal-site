@@ -42,7 +42,7 @@ export function medidasDiff(cur, prev) {
   return out;
 }
 
-export function consultaMessage(c, { nome, prev } = {}) {
+export function consultaMessage(c, { nome, prev, app } = {}) {
   const L = [];
   L.push(`Olá, ${firstName(nome) || 'tudo bem'}! Segue o resumo da nossa consulta de ${dm(c.data)} ✅`);
   if (c.objetivo?.trim()) L.push(`\n🎯 *Objetivo*\n${c.objetivo.trim()}`);
@@ -56,6 +56,7 @@ export function consultaMessage(c, { nome, prev } = {}) {
   const cit = (c.citacoes || []).filter(x => x.frase?.trim());
   if (cit.length) L.push('\n📚 *Por que isso funciona*\n' + cit.map(x => `• ${x.frase.trim()}${x.ref ? ` (${x.ref})` : ''}`).join('\n'));
   if (c.retorno) L.push(`\n📅 *Nosso retorno:* ${returnLabel(c.retorno)}`);
+  if (app) L.push('\n📲 Sua avaliação, seus exames e o cardápio completo estão no app: https://taranttinepersonal.netlify.app/app/');
   L.push('\nQualquer dúvida, me chame por aqui. 💪');
   return L.join('\n');
 }
