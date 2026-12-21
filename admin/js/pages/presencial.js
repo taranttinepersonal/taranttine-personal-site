@@ -9,6 +9,7 @@ import { applySwaps, createNextCycle, loadArchivedExerciseIds } from '../lib/rot
 import { addExercise, removeExtra, moveExercise, setExtraIndex } from '../lib/sessionActions.js';
 import { moveFlat, insertFlat, mergeExtras, swapMerged, extraKey, nextTie } from '../../../app/js/lib/ordering.js';
 import { getExerciseLibrary } from '../lib/exerciseLibrary.js';
+import { createPhonePreview } from '../lib/phonePreview.js';
 import { TECHNIQUES, techniqueByKey, techniqueLabel, aboveLevel, LEVEL_NAME } from '../../../app/js/lib/techniques.js';
 
 const ACTIONS = {
@@ -29,6 +30,7 @@ export async function renderPresencial(main, clientId) {
   const ui = { tab: 'lancar', dayIdx: 0, date: todayLocal(), draft: {}, sub: {}, level: null, period: 'inicio', comment: '', extras: null,
     rot: { ok: new Set(), pick: {}, pct: DEFAULT_START_PCT, withSwaps: true, archived: null } };
   let d;
+  let body = main, preview = null;   // a prévia em celular fica fora da área que é redesenhada
 
   async function reload() {
     try {
@@ -39,12 +41,13 @@ export async function renderPresencial(main, clientId) {
       return false;
     }
     if (ui.level == null) ui.level = d.level?.nivel_final && LEVEL_BANDS[d.level.nivel_final] ? d.level.nivel_final : 'intermediario';
+    preview?.refresh();
     return true;
   }
 
   function paint() {
     const y = window.scrollY;
-    main.innerHTML = pageHtml(d, ui);
+    body.innerHTML = pageHtml(d, ui);
     window.scrollTo(0, y);
     const tab = main.querySelector('.pc-tab.active'); // 5 abas: no celular a ativa fica à vista
     if (tab?.parentElement) tab.parentElement.scrollLeft = tab.offsetLeft - (tab.parentElement.clientWidth - tab.offsetWidth) / 2;
@@ -168,6 +171,12 @@ export async function renderPresencial(main, clientId) {
   }
 
   if (!(await reload())) return;
+  if (d.program) {
+    main.closest('.admin-shell')?.classList.add('with-phone');
+    main.innerHTML = `<div class="pc-split"><div class="pc-split-body"></div><aside class="pc-side"></aside></div>`;
+    body = main.querySelector('.pc-split-body');
+    preview = createPhonePreview(main.querySelector('.pc-side'), clientId);
+  }
   paint();
 
   main.addEventListener('input', (ev) => {
@@ -231,7 +240,7 @@ export async function renderPresencial(main, clientId) {
       catch { alert('Não consegui copiar. Use o botão do WhatsApp.'); }
       return;
     }
-    if (t.dataset.day != null) { ui.dayIdx = Number(t.dataset.day); paint(); return; }
+    if (t.dataset.day != null) { ui.dayIdx = Number(t.dataset.day); paint(); preview?.showDay(d.days[ui.dayIdx]?.id); return; }
 
     if (t.dataset.use) {
       const ex = findExercise(d, t.dataset.use);
@@ -324,7 +333,7 @@ export async function renderPresencial(main, clientId) {
       }
       for (const u of r.extraUpdates) { extras.find(e => e.id === u.id).sortOrder = u.sortOrder; tasks.push(() => setExtraIndex(u.id, u.sortOrder)); }
       paint();
-      ui.q = (ui.q || Promise.resolve()).then(async () => { for (const f of tasks) await f(); }).catch(async (err) => {   // fila: gravações em ordem
+      ui.q = (ui.q || Promise.resolve()).then(async () => { for (const f of tasks) await f(); preview?.refresh(); }).catch(async (err) => {   // fila: gravações em ordem
         console.error(err); alert('Erro ao mudar a ordem: ' + (err.message || err)); if (await reload()) paint();
       });
       return;

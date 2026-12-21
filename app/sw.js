@@ -29,7 +29,7 @@ try {
   // push notifications unavailable this session; offline caching still works
 }
 
-const VERSION = 'v5';
+const VERSION = 'v6';
 const APP_CACHE = `taranttine-app-${VERSION}`;
 const DATA_CACHE = `taranttine-data-${VERSION}`;
 const GIF_CACHE = `taranttine-gifs-${VERSION}`;
@@ -46,6 +46,10 @@ const APP_SHELL = [
   '/app/js/auth.js',
   '/app/js/supabaseClient.js',
   '/app/js/lib/loadHistory.js',
+  '/app/js/lib/workoutView.js',
+  '/app/js/lib/birthday.js',
+  '/app/js/lib/nutritionTips.js',
+  '/app/js/lib/supplementTips.js',
   '/app/js/pages/login.js',
   '/app/js/pages/workout.js',
   '/app/icons/icon-192.png',

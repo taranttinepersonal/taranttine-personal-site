@@ -1013,3 +1013,21 @@
   .cv-kv.head span:nth-child(4), .cv-kv > span:nth-child(4) { display: none; }
   .cv-table td:first-child { width: auto; }
 }
+
+/* ── Presencial: prévia em celular (como o cliente vê no app) ── */
+.admin-shell.wide.with-phone { max-width: 1440px; }
+.pc-split { display: flex; flex-direction: column; gap: 14px; }
+.pc-split-body { min-width: 0; }
+.pc-side { order: -1; display: flex; flex-direction: column; align-items: center; gap: 12px; --pv-scale: .72; }
+.pc-pv { text-align: center; }
+.pc-pv[hidden] { display: none; }
+.pc-pv-phone { display: inline-block; padding: 11px; border-radius: 40px; background: linear-gradient(160deg, #1c1c1c, #0a0a0a); border: 1px solid var(--border2); box-shadow: 0 24px 60px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.04); position: relative; }
+.pc-pv-phone::before { content: ''; position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 84px; height: 18px; background: #000; border-radius: 0 0 14px 14px; z-index: 2; }
+.pc-pv-screen { width: calc(390px * var(--pv-scale)); height: calc(800px * var(--pv-scale) + 20px); padding-top: 20px; overflow: hidden; border-radius: 30px; background: var(--black); text-align: left; }
+.pc-pv-screen iframe { display: block; border: 0; background: var(--black); transform: scale(var(--pv-scale)); transform-origin: top left; }
+.pc-pv-caption { margin-top: 10px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+@media (min-width: 1000px) {
+  .pc-split { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: start; }
+  .pc-side { order: 0; position: sticky; top: 56px; align-items: flex-end; }
+  .pc-pv-toggle { order: 2; align-self: center; }
+}
