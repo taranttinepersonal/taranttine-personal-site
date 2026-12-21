@@ -65,7 +65,7 @@ export const AULAS = [
       passos: ['Toque num nome para marcar que veio, faltou ou mudar de horário.', 'Na visão Semana, arraste um nome para outro horário (no celular, segure um instante antes).', 'Toda mudança vale só naquele dia. Para virar fixa, toque em "Tornar definitivo".', 'Verde é horário vago.'],
       caso: ['A aluna das 9h está viajando e outra quer o horário hoje. Como faço?', 'Toque no nome das 9h e use "Colocar outro aluno neste horário". Deixe "Só neste dia": semana que vem volta ao normal.'] },
     { id: 'presenciais', titulo: 'Presenciais', rota: '#/presenciais', para: 'A ficha e a progressão de quem treina com você.',
-      passos: ['Marque quem é presencial.', 'Abra o nome: a prévia de celular mostra o treino como o aluno vê.', 'Defina a semana do ciclo para aparecerem as metas de carga e repetições.', '"Trocar aparelho" pode valer só hoje ou ficar na ficha.'],
+      passos: ['Marque quem é presencial.', 'Dois cliques no cartão: o menu do aluno e a prévia de celular do treino. A prévia também aparece em "Abrir painel".', 'Defina a semana do ciclo para aparecerem as metas de carga e repetições.', '"Trocar aparelho" pode valer só hoje ou ficar na ficha.'],
       caso: ['O aparelho está ocupado. Troco sem mexer na ficha?', 'Sim: "Trocar aparelho" com "Só hoje".'] },
   ] },
   { grupo: 'Consultoria e nutrição', itens: [

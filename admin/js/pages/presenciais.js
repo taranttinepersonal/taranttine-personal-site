@@ -1,6 +1,7 @@
 import { supabase } from '../../../app/js/supabaseClient.js';
 import { LEVEL_BANDS } from '../../../app/js/lib/progression.js';
 import { loadPresencialOverview, isMissingColumn } from '../lib/presencialData.js';
+import { onDoubleTap, openClientPanel } from '../lib/clientPanel.js';
 
 const STATUS = {
   parado:  { label: 'Parado',   cls: 'down', order: 0 },
@@ -45,6 +46,7 @@ export async function renderPresenciais(main) {
       <div class="down"><b>${items.filter(i => i.status === 'parado').length}</b><span>parados</span></div>
     </div>
 
+    ${total ? `<div class="cp-hint">📱 Clique duas vezes num cartão para ver o treino como o aluno vê.</div>` : ''}
     ${total ? `<div class="pc-cards">${items.map(cardHtml).join('')}</div>`
             : `<div class="admin-card"><div class="admin-empty">Nenhum cliente marcado como presencial ainda.<br>Marque abaixo quem treina com você na academia.</div></div>`}
 
@@ -57,6 +59,11 @@ export async function renderPresenciais(main) {
         </div>`).join('') : `<div class="admin-row-sub" style="padding-top:10px;">Todos os clientes ativos já são presenciais.</div>`}
     </details>
   `;
+
+  onDoubleTap(main.querySelector('.pc-cards'), '[data-client]', (card) => {
+    const item = items.find(i => i.client.id === card.dataset.client);
+    openClientPanel(main, { ...item.client, modalidade: 'presencial' });
+  });
 
   main.addEventListener('click', async (ev) => {
     const mark = ev.target.closest('[data-mark]');
@@ -100,7 +107,7 @@ function cardHtml(i) {
   const info = data?.info;
   const level = data?.level?.nivel_final && LEVEL_BANDS[data.level.nivel_final] ? LEVEL_BANDS[data.level.nivel_final].label : null;
   return `
-    <div class="pc-card">
+    <div class="pc-card" data-client="${client.id}">
       <div class="pc-card-head">
         <div class="pc-card-name">${esc(client.full_name)}</div>
         <span class="pc-status ${st.cls}">${st.label}</span>

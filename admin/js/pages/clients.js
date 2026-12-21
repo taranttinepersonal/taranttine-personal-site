@@ -1,4 +1,5 @@
 import { supabase } from '../../../app/js/supabaseClient.js';
+import { clientMenuHtml, onDoubleTap, openClientPanel } from '../lib/clientPanel.js';
 
 export async function renderClients(main) {
   main.innerHTML = `
@@ -11,7 +12,7 @@ export async function renderClients(main) {
 
   const { data: clients, error } = await supabase
     .from('profiles')
-    .select('id, full_name, phone, active, birth_date, diario')
+    .select('id, full_name, phone, active, birth_date, diario, modalidade')
     .eq('role', 'client')
     .order('full_name');
 
@@ -54,27 +55,17 @@ export async function renderClients(main) {
   const banner = birthdayBanner + adjustmentBanner;
 
   list.className = '';
-  list.innerHTML = banner + `<div class="admin-card">
+  list.innerHTML = banner + `<div class="admin-card cp-list">
+    <div class="cp-hint">📱 Clique duas vezes no cliente para abrir o menu com a prévia do treino.</div>
     ${clients.map(c => `
-      <div class="admin-row">
+      <div class="admin-row" data-client="${c.id}">
         <div>
           <div class="admin-row-name">${escapeHtml(c.full_name)}${isBirthdayToday(c.birth_date) ? ' 🎂' : ''}${isDueForAdjustment(programByClient[c.id]) ? ' 🔁' : ''}</div>
           <div class="admin-row-sub">${escapeHtml(c.phone || 'sem telefone cadastrado')}</div>
         </div>
         <div class="admin-row-actions">
           <span class="admin-badge ${c.active ? 'active' : 'inactive'}">${c.active ? 'Ativo' : 'Inativo'}</span>
-          <a class="admin-btn primary" href="#/cliente/${c.id}/consulta">Consulta</a>
-          <a class="admin-btn" href="#/cliente/${c.id}/mapa">Mapa</a>
-          <a class="admin-btn" href="#/cliente/${c.id}/carnivora">Carnívora</a>
-          <a class="admin-btn" href="#/cliente/${c.id}/dados">Dados</a>
-          <a class="admin-btn" href="#/cliente/${c.id}/treino">Treino</a>
-          <a class="admin-btn" href="#/cliente/${c.id}/dieta">Dieta</a>
-          <a class="admin-btn" href="#/cliente/${c.id}/nutricao">Nutrição</a>
-          <a class="admin-btn" href="#/cliente/${c.id}/prescricao">Prescrição</a>
-          ${c.diario ? `<a class="admin-btn" href="#/cliente/${c.id}/diario">📓 Diário</a>` : ''}
-          <a class="admin-btn" href="#/cliente/${c.id}/evolucao">Evolução</a>
-          <a class="admin-btn" href="#/cliente/${c.id}/avaliacao">Avaliação</a>
-          <a class="admin-btn" href="#/cliente/${c.id}/relatorio">Relatório</a>
+          ${clientMenuHtml(c)}
           <button class="admin-btn ${c.active ? 'danger' : ''}" data-toggle-active="${c.id}" data-active="${c.active}">
             ${c.active ? 'Desativar' : 'Ativar'}
           </button>
@@ -82,6 +73,10 @@ export async function renderClients(main) {
       </div>
     `).join('')}
   </div>`;
+
+  onDoubleTap(list.querySelector('.cp-list'), '[data-client]', (row) => {
+    openClientPanel(main, clients.find(c => c.id === row.dataset.client));
+  });
 
   list.querySelectorAll('[data-toggle-active]').forEach(btn => {
     btn.addEventListener('click', async () => {

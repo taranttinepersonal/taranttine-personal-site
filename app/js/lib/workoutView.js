@@ -1,5 +1,5 @@
-// Desenho do treino do aluno, usado pelo app (pages/workout.js) e pela prévia em
-// celular do painel do treinador (admin/js/lib/phonePreview.js). Mudou aqui, muda nos dois.
+// Desenho do treino do aluno no app (pages/workout.js). A prévia do painel
+// (admin/js/lib/phonePreview.js) usa daqui só a leitura da ficha (fetchWorkoutStructure).
 import { supabase, exerciseGifUrl } from '../supabaseClient.js';
 import { renderHistoryText } from './loadHistory.js';
 import { isBirthdayToday, getMotivationalQuote } from './birthday.js';
