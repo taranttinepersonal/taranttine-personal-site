@@ -32,6 +32,8 @@ import { renderConsulta } from './pages/consulta.js';
 import { renderMapa } from './pages/mapa.js';
 import { renderCarnivora } from './pages/carnivora.js';
 import { renderVias } from './pages/vias.js';
+import { renderGuia } from './pages/guia.js';
+import { renderTexto } from './pages/texto.js';
 import { enablePushNotifications, isPushConfigured, getNotificationPermission } from '../../app/js/push.js';
 
 const NAV_ITEMS = [
@@ -42,6 +44,7 @@ const NAV_ITEMS = [
   { path: '/pacotes', label: 'Pacotes' },
   { path: '/video', label: 'Vídeo' },
   { path: '/radar', label: 'Radar' },
+  { path: '/texto', label: 'Texto' },
   { path: '/vias', label: 'Vias' },
   { path: '/despesas', label: 'Despesas' },
   { path: '/avisos', label: 'Avisos' },
@@ -51,6 +54,7 @@ const NAV_ITEMS = [
   { path: '/lista-espera', label: 'Lista de espera' },
   { path: '/plano50', label: 'Plano 50' },
   { href: '/admin/estudo/', label: 'Estudo' },
+  { path: '/guia', label: 'Guia' },
 ];
 
 function renderShell(activePath, contentHtmlOrRenderer) {
@@ -153,6 +157,18 @@ route('/radar', async () => {
   if (!(await requireTrainer())) return;
   const main = renderShell('/radar');
   renderRadar(main);
+});
+
+route('/guia', async () => {
+  if (!(await requireTrainer())) return;
+  const main = renderShell('/guia');
+  renderGuia(main);
+});
+
+route('/texto', async () => {
+  if (!(await requireTrainer())) return;
+  const main = renderShell('/texto');
+  renderTexto(main);
 });
 
 route('/vias', async () => {
