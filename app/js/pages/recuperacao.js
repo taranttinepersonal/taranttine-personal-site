@@ -3,7 +3,7 @@ import { signOut } from '../auth.js';
 import { KINDS, logSummary } from '../lib/recoveryStats.js';
 import { recoveryFormHtml, readRecoveryForm } from '../lib/recoveryForm.js';
 import {
-  fetchRecoveryLogs, saveRecoveryLog, deleteRecoveryLog, printUrl,
+  fetchRecoveryLogs, saveRecoveryLog, deleteRecoveryLog,
   fetchRecoveryConsent, acceptRecoveryConsent, isMissingRecovery,
 } from '../lib/recovery.js';
 
@@ -11,7 +11,7 @@ export async function renderRecovery(session) {
   const root = document.getElementById('app-root');
   root.innerHTML = `<div class="loading-state">Carregando...</div>`;
   const clientId = session.user.id;
-  let kind = new Date().getHours() < 12 ? 'manha' : 'treino';
+  let kind = 'treino';
   let consent = null, logs = [];
 
   const shell = (body) => `
@@ -47,7 +47,7 @@ export async function renderRecovery(session) {
       root.innerHTML = shell(`
         <div class="ex-card">
           <div class="ex-name" style="margin-bottom:10px;">Antes de começar</div>
-          <p style="font-size:13px;line-height:1.55;margin-bottom:10px;">Aqui você me manda os números do seu relógio: sono, VFC, Body Battery, batimentos e o esforço do treino. Se quiser, o print também.</p>
+          <p style="font-size:13px;line-height:1.55;margin-bottom:10px;">Aqui você me manda o que o seu relógio marcou. Depois do treino é o link e o esforço. De manhã, o sono e a recuperação.</p>
           <p style="font-size:13px;line-height:1.55;margin-bottom:10px;">São dados de saúde. Só você e eu vemos, e eu uso pra ajustar o seu treino. Não é diagnóstico. Você apaga qualquer registro aqui mesmo quando quiser.</p>
           <p style="font-size:12px;margin-bottom:12px;"><a href="/privacidade.html" target="_blank" style="color:var(--green);">Como seus dados são tratados</a></p>
           <label class="tm-check"><input type="checkbox" id="rc-ok"> <span><b>Autorizo</b> o uso desses dados de saúde no meu treino.</span></label>
@@ -74,15 +74,18 @@ export async function renderRecovery(session) {
     }
 
     root.innerHTML = shell(`
-      <div class="ex-card" id="rc-form">${recoveryFormHtml(kind)}</div>
+      <div class="ex-card" id="rc-form">
+        ${kind === 'treino' ? '<p style="font-size:13px;line-height:1.5;margin-bottom:12px;">No app do relógio, abra o treino, toque em <b>compartilhar</b> e cole aqui. O treino precisa estar público. Se for na rua, quem tiver o link vê o mapa.</p>' : ''}
+        ${recoveryFormHtml(kind)}
+      </div>
       <div class="ex-card">
         <div class="ex-name" style="margin-bottom:6px;">Meus registros</div>
         ${logs.length ? logs.slice(0, 20).map(l => `
           <div style="padding:10px 0;border-bottom:1px solid var(--border2);">
             <div style="font-size:12px;color:var(--faint);">${fmtDate(l.recorded_on)} · ${KINDS[l.kind]}</div>
-            <div style="font-size:13px;margin:3px 0;">${esc(logSummary(l)) || 'Só o print'}${l.note ? `<br><span style="color:var(--muted);">${esc(l.note)}</span>` : ''}</div>
-            ${l.print_path ? `<button class="logout-link" data-print="${l.id}">Ver print</button>` : ''}
-            <button class="logout-link" data-del="${l.id}" style="margin-left:${l.print_path ? '12px' : '0'};">Apagar</button>
+            <div style="font-size:13px;margin:3px 0;">${esc(logSummary(l)) || (l.activity_url ? '' : 'Só a observação')}${l.note ? `<br><span style="color:var(--muted);">${esc(l.note)}</span>` : ''}</div>
+            ${l.activity_url ? `<a class="logout-link" href="${esc(l.activity_url)}" target="_blank" rel="noopener noreferrer">Abrir treino</a>` : ''}
+            <button class="logout-link" data-del="${l.id}" style="margin-left:${l.activity_url ? '12px' : '0'};">Apagar</button>
           </div>`).join('') : '<div style="font-size:13px;color:var(--muted);">Nada ainda. O primeiro envio leva uns 30 segundos.</div>'}
       </div>`);
     wireNav();
@@ -93,11 +96,11 @@ export async function renderRecovery(session) {
       if (k) { kind = k.dataset.rcKind; paint(); return; }
       if (ev.target.id !== 'rc-save') return;
       const msg = form.querySelector('#rc-msg');
-      const { payload, file, error } = readRecoveryForm(form, kind);
+      const { payload, error } = readRecoveryForm(form, kind);
       if (error) { msg.textContent = error; return; }
       ev.target.disabled = true; ev.target.textContent = 'Enviando...';
       try {
-        await saveRecoveryLog(clientId, payload, file);
+        await saveRecoveryLog(clientId, payload);
         logs = await fetchRecoveryLogs(clientId);
         paint();
         root.querySelector('#rc-msg').textContent = '✅ Recebido!';
@@ -116,16 +119,6 @@ export async function renderRecovery(session) {
           logs = await fetchRecoveryLogs(clientId);
           paint();
         } catch (e) { console.error(e); alert('Não consegui apagar. Tenta de novo.'); }
-      };
-    });
-    root.querySelectorAll('[data-print]').forEach(b => {
-      b.onclick = async () => {
-        // abre a aba antes de buscar o link: o Safari bloqueia se abrir depois
-        const w = window.open('', '_blank');
-        try {
-          const url = await printUrl(logs.find(l => l.id === b.dataset.print).print_path);
-          if (w) w.location.href = url; else window.location.href = url;
-        } catch (e) { console.error(e); w?.close(); alert('Não consegui abrir o print.'); }
       };
     });
   };

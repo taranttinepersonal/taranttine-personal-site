@@ -1,17 +1,17 @@
 // Recuperação de um aluno no painel: aviso, médias, curvas e os registros.
 import { supabase } from '../../../app/js/supabaseClient.js';
 import { buildTrendChart } from '../../../app/js/lib/chart.js';
-import { KINDS, logSummary, recoverySignal, recoveryMonthly, SIGNAL_RULE } from '../../../app/js/lib/recoveryStats.js';
+import { KINDS, logSummary, recoverySignal, recoveryMonthly, todayIso, SIGNAL_RULE } from '../../../app/js/lib/recoveryStats.js';
 import { recoveryFormHtml, readRecoveryForm } from '../../../app/js/lib/recoveryForm.js';
 import {
-  fetchRecoveryLogs, saveRecoveryLog, deleteRecoveryLog, printUrl, fetchRecoveryConsent, isMissingRecovery,
+  fetchRecoveryLogs, saveRecoveryLog, deleteRecoveryLog, fetchRecoveryConsent, isMissingRecovery,
 } from '../../../app/js/lib/recovery.js';
 
 const CSS = { label: '', input: '', button: 'admin-btn primary', tab: 'admin-btn', msg: 'admin-msg' };
 
 export async function renderRecoveryAdmin(main, clientId) {
   main.innerHTML = `<div class="admin-empty">Carregando...</div>`;
-  let kind = 'manha', logs, consent, name = '';
+  let kind = 'treino', date = todayIso(), logs, consent, name = '';
   try {
     const { data: profile } = await supabase.from('profiles').select('full_name').eq('id', clientId).single();
     name = profile?.full_name || '';
@@ -53,12 +53,12 @@ export async function renderRecoveryAdmin(main, clientId) {
         ${logs.length ? logs.slice(0, 60).map(l => `
           <div class="admin-row">
             <div><div class="admin-row-name">${fmtDate(l.recorded_on)} · ${KINDS[l.kind]}</div>
-              <div class="admin-row-sub">${esc(logSummary(l)) || 'Só o print'}${l.note ? ` · “${esc(l.note)}”` : ''}</div></div>
-            <div class="admin-row-actions">${l.print_path ? `<button class="admin-btn" data-print="${l.id}">Ver print</button>` : ''}<button class="admin-btn danger" data-del="${l.id}">Apagar</button></div>
+              <div class="admin-row-sub">${esc(logSummary(l)) || (l.activity_url ? 'Treino compartilhado' : 'Só a observação')}${l.note ? ` · “${esc(l.note)}”` : ''}</div></div>
+            <div class="admin-row-actions">${l.activity_url ? `<a class="admin-btn primary" href="${esc(l.activity_url)}" target="_blank" rel="noopener noreferrer">Abrir treino</a><button class="admin-btn" data-fill="${l.recorded_on}">Completar números</button>` : ''}<button class="admin-btn danger" data-del="${l.id}">Apagar</button></div>
           </div>`).join('') : '<div class="admin-empty">Nenhum registro ainda. O aluno envia pelo app, em "⌚ Recuperação".</div>'}
       </div>
-      <details class="admin-card admin-form" id="rc-form"><summary>Lançar por ele(a), a partir de um print que chegou no WhatsApp</summary>
-        <div style="margin-top:12px;">${recoveryFormHtml(kind, CSS)}</div></details>`;
+      <details class="admin-card admin-form" id="rc-form"><summary>Lançar por ele(a) ou completar os números de um treino</summary>
+        <div style="margin-top:12px;">${recoveryFormHtml(kind, CSS, { full: true, date })}</div></details>`;
     wire();
   };
 
@@ -68,13 +68,13 @@ export async function renderRecoveryAdmin(main, clientId) {
     const form = main.querySelector('#rc-form');
     form.addEventListener('click', async (ev) => {
       const k = ev.target.closest('[data-rc-kind]');
-      if (k) { kind = k.dataset.rcKind; paint(); main.querySelector('#rc-form').open = true; return; }
+      if (k) { kind = k.dataset.rcKind; date = form.querySelector('#rc-date').value; paint(); main.querySelector('#rc-form').open = true; return; }
       if (ev.target.id !== 'rc-save') return;
       const msg = form.querySelector('#rc-msg');
-      const { payload, file, error } = readRecoveryForm(form, kind);
+      const { payload, error } = readRecoveryForm(form, kind, { full: true });
       if (error) { msg.textContent = error; return; }
       ev.target.disabled = true;
-      try { await saveRecoveryLog(clientId, payload, file); await reload(); }
+      try { await saveRecoveryLog(clientId, payload); await reload(); }
       catch (e) { console.error(e); msg.textContent = 'Erro ao salvar: ' + e.message; ev.target.disabled = false; }
     });
     main.querySelectorAll('[data-del]').forEach(b => {
@@ -84,13 +84,11 @@ export async function renderRecoveryAdmin(main, clientId) {
         catch (e) { console.error(e); alert('Erro: ' + e.message); }
       };
     });
-    main.querySelectorAll('[data-print]').forEach(b => {
-      b.onclick = async () => {
-        const w = window.open('', '_blank');
-        try {
-          const url = await printUrl(logs.find(l => l.id === b.dataset.print).print_path);
-          if (w) w.location.href = url; else window.location.href = url;
-        } catch (e) { console.error(e); w?.close(); alert('Erro: ' + e.message); }
+    // abre o formulário já no dia do treino; salvar completa o mesmo registro
+    main.querySelectorAll('[data-fill]').forEach(b => {
+      b.onclick = () => {
+        kind = 'treino'; date = b.dataset.fill; paint();
+        const box = main.querySelector('#rc-form'); box.open = true; box.scrollIntoView({ behavior: 'smooth' });
       };
     });
   }

@@ -18,6 +18,19 @@ export const FIELDS = {
   ],
 };
 
+// Link do treino: o aluno cola a mensagem inteira do "compartilhar" e aqui sai só o endereço.
+// Só sites de relógio e de treino, porque o treinador vai tocar nesse link.
+const LINK_HOSTS = ['garmin.com', 'strava.com', 'strava.app.link', 'polar.com', 'coros.com', 'suunto.com'];
+export function activityLink(text) {
+  for (const found of String(text || '').match(/https:\/\/[^\s<>"']+/gi) || []) {
+    try {
+      const url = new URL(found.replace(/[).,;!]+$/, ''));
+      if (!url.username && LINK_HOSTS.some(h => url.hostname === h || url.hostname.endsWith(`.${h}`))) return url.href;
+    } catch { /* endereço quebrado: tenta o próximo */ }
+  }
+  return null;
+}
+
 export function todayIso() {
   const n = new Date();
   return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;

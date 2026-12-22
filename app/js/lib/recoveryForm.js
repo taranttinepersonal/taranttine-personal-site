@@ -1,9 +1,12 @@
 // Formulário da Recuperação, igual no app e no painel. Só mudam as classes de estilo.
-import { FIELDS, KINDS, todayIso } from './recoveryStats.js';
+import { FIELDS, KINDS, todayIso, activityLink } from './recoveryStats.js';
 
 const APP = { card: 'ex-card', title: 'ex-name', label: 'form-label', input: 'load-input', button: 'send-btn', tab: 'logout-link', msg: 'login-message' };
 
-export function recoveryFormHtml(kind, css = APP) {
+// O aluno só cola o link e dá o esforço. Os outros números do treino são para o treinador (full).
+const fieldsFor = (kind, full) => (kind === 'treino' && !full ? FIELDS.treino.filter(f => f.key === 'rpe') : FIELDS[kind]);
+
+export function recoveryFormHtml(kind, css = APP, { full = false, date = todayIso() } = {}) {
   const inp = (attrs) => `<input class="${css.input}" ${attrs} style="margin:0;">`;
   const field = (f) => f.type === 'hm'
     ? `<div><label class="${css.label}">${f.label} (horas e minutos)</label><div style="display:flex;gap:6px;">${inp('type="number" inputmode="numeric" min="0" max="16" id="rc-h" placeholder="h"')}${inp('type="number" inputmode="numeric" min="0" max="59" id="rc-m" placeholder="min"')}</div></div>`
@@ -12,21 +15,20 @@ export function recoveryFormHtml(kind, css = APP) {
     <div style="display:flex;gap:14px;margin-bottom:12px;">
       ${Object.entries(KINDS).map(([k, l]) => `<button type="button" class="${css.tab}" data-rc-kind="${k}" style="${k === kind ? 'font-weight:700;color:var(--green);' : ''}">${l}</button>`).join('')}
     </div>
-    <label class="${css.label}">Dia</label>${inp(`type="date" id="rc-date" value="${todayIso()}" max="${todayIso()}"`)}
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">${FIELDS[kind].map(field).join('')}</div>
-    <label class="${css.label}" style="margin-top:12px;">Print do relógio (opcional)</label>
-    <input type="file" accept="image/*" id="rc-file" style="font-size:12px;color:var(--muted);max-width:100%;">
+    <label class="${css.label}">Dia</label>${inp(`type="date" id="rc-date" value="${date}" max="${todayIso()}"`)}
+    ${kind === 'treino' ? `<label class="${css.label}" style="margin-top:12px;">Link do treino</label>${inp('type="text" id="rc-link" autocomplete="off" placeholder="Cole aqui o que o relógio compartilhou"')}` : ''}
+    <div style="display:grid;grid-template-columns:${kind === 'treino' && !full ? '1fr' : '1fr 1fr'};gap:10px;margin-top:10px;">${fieldsFor(kind, full).map(field).join('')}</div>
     <label class="${css.label}" style="margin-top:12px;">Observação (opcional)</label>${inp('type="text" id="rc-note" maxlength="300"')}
     <button type="button" class="${css.button}" id="rc-save" style="margin-top:14px;">Enviar</button>
     <div class="${css.msg}" id="rc-msg"></div>`;
 }
 
-// Lê o formulário. Devolve { payload, file } ou { error } com a frase para mostrar.
-export function readRecoveryForm(root, kind) {
+// Lê o formulário. Devolve { payload } ou { error } com a frase para mostrar.
+export function readRecoveryForm(root, kind, { full = false } = {}) {
   const val = (id) => root.querySelector(id)?.value.trim() ?? '';
   const payload = { kind, recorded_on: val('#rc-date') || todayIso() };
   let filled = 0;
-  for (const f of FIELDS[kind]) {
+  for (const f of fieldsFor(kind, full)) {
     if (f.type === 'hm') {
       const h = val('#rc-h'), m = val('#rc-m');
       if (!h && !m) continue;
@@ -44,8 +46,12 @@ export function readRecoveryForm(root, kind) {
   }
   const note = val('#rc-note');
   if (note) payload.note = note;
-  const file = root.querySelector('#rc-file')?.files?.[0] || null;
-  if (file && file.size > 15 * 1024 * 1024) return { error: 'A imagem passa de 15 MB. Mande um print no lugar da foto.' };
-  if (!filled && !file && !note) return { error: 'Preencha pelo menos um número ou anexe o print.' };
-  return { payload, file };
+  const link = val('#rc-link');
+  if (link) {
+    payload.activity_url = activityLink(link);
+    if (!payload.activity_url) return { error: 'Não achei o link. Compartilhe o treino de novo e cole aqui (Garmin, Strava, Polar, Coros ou Suunto).' };
+    filled++;
+  }
+  if (!filled && !note) return { error: kind === 'treino' ? 'Cole o link do treino ou marque o esforço.' : 'Preencha pelo menos um número.' };
+  return { payload };
 }
