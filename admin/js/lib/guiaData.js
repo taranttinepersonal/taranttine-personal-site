@@ -59,7 +59,7 @@ export const CAMINHOS = [
 export const AULAS = [
   { grupo: 'Seu dia', itens: [
     { id: 'clientes', titulo: 'Clientes', rota: '#/clientes', para: 'A porta de entrada de tudo que é de uma pessoa só.',
-      passos: ['Os botões de cada nome abrem as ferramentas daquele cliente.', 'No topo aparecem os aniversários e quem está há 4 semanas sem reajuste.', '"Desativar" tira a pessoa das listas sem apagar o histórico.'],
+      passos: ['Os botões de cada nome abrem as ferramentas daquele cliente.', 'Em "+ Novo Cliente", escolha na lista quem preencheu o formulário do site: os dados entram sozinhos e a anamnese já fica no aluno.', 'No topo aparecem os aniversários e quem está há 4 semanas sem reajuste.', '"Desativar" tira a pessoa das listas sem apagar o histórico.'],
       caso: ['Um aluno parou de treinar. Apago?', 'Não. Toque em "Desativar": o histórico fica e dá para ativar de novo.'] },
     { id: 'agenda', titulo: 'Agenda', rota: '#/agenda', para: 'Horários fixos, faltas, reposições e trocas do dia.',
       passos: ['Toque num nome para marcar que veio, faltou ou mudar de horário.', 'Na visão Semana, arraste um nome para outro horário (no celular, segure um instante antes).', 'Toda mudança vale só naquele dia. Para virar fixa, toque em "Tornar definitivo".', 'Verde é horário vago.'],
