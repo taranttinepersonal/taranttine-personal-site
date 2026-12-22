@@ -24,6 +24,7 @@ export async function renderProgress(session) {
     </div>
     <div class="top-bar">
       <button class="logout-link" id="nav-treino">🏋 Treino</button>
+      <button class="logout-link" id="nav-recuperacao" style="margin-left:12px;">⌚ Recuperação</button>
       <button class="logout-link" id="nav-anamnese" style="margin-left:12px;">📋 Anamnese</button>
       <button class="logout-link" id="nav-indicacao" style="margin-left:12px;">🎁 Indicação</button>
       <button class="logout-link" id="nav-nutricao" style="margin-left:12px;">🍽 Nutrição</button>
@@ -87,6 +88,7 @@ export async function renderProgress(session) {
   `;
 
   document.getElementById('logout-btn').addEventListener('click', () => signOut());
+  document.getElementById('nav-recuperacao').addEventListener('click', () => { window.location.hash = '/recuperacao'; });
   document.getElementById('nav-treino').addEventListener('click', () => { window.location.hash = '/treino'; });
   document.getElementById('nav-anamnese').addEventListener('click', () => { window.location.hash = '/anamnese'; });
   document.getElementById('nav-indicacao').addEventListener('click', () => { window.location.hash = '/indicacao'; });

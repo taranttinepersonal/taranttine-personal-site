@@ -83,8 +83,9 @@ export function cycleBarHtml(profile) {
 
 export function topBarHtml(hasDiet) {
   return `
-    <div class="top-bar">
+    <div class="top-bar" style="flex-wrap:wrap;row-gap:6px;">
       <button class="logout-link" id="nav-progresso">📈 Evolução</button>
+      <button class="logout-link" id="nav-recuperacao" style="margin-left:12px;">⌚ Recuperação</button>
       <button class="logout-link" id="nav-anamnese" style="margin-left:12px;">📋 Anamnese</button>
       <button class="logout-link" id="nav-indicacao" style="margin-left:12px;">🎁 Indicação</button>
       <button class="logout-link" id="nav-nutricao" style="margin-left:12px;">🍽 Nutrição</button>

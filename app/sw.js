@@ -29,7 +29,7 @@ try {
   // push notifications unavailable this session; offline caching still works
 }
 
-const VERSION = 'v7';
+const VERSION = 'v8';
 const APP_CACHE = `taranttine-app-${VERSION}`;
 const DATA_CACHE = `taranttine-data-${VERSION}`;
 const GIF_CACHE = `taranttine-gifs-${VERSION}`;
@@ -52,6 +52,10 @@ const APP_SHELL = [
   '/app/js/lib/supplementTips.js',
   '/app/js/pages/login.js',
   '/app/js/pages/workout.js',
+  '/app/js/pages/recuperacao.js',
+  '/app/js/lib/recovery.js',
+  '/app/js/lib/recoveryStats.js',
+  '/app/js/lib/recoveryForm.js',
   '/app/icons/icon-192.png',
   '/app/icons/icon-512.png',
 ];

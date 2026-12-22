@@ -70,6 +70,9 @@ export const AULAS = [
     { id: 'cargas', titulo: 'Treinos e cargas', rota: '#/clientes', para: 'O relatório de cargas de qualquer aluno, a qualquer momento.',
       passos: ['Clientes → dois cliques no nome → "Treinos e cargas" (também há um botão em Evolução e em Relatório).', 'Ele soma todas as fichas, atual e antigas: um valor por exercício, por treino e por mês (a maior carga do mês).', 'Escolha o período e toque em "Gerar PDF". O histórico completo continua guardado.'],
       caso: ['Troquei a ficha do aluno. Perdi as cargas antigas?', 'Não. O relatório busca também as fichas anteriores.'] },
+    { id: 'recuperacao', titulo: 'Recuperação', rota: '#/clientes', para: 'Sono, VFC, FC de repouso e esforço que o aluno manda do relógio.',
+      passos: ['O aluno abre "⌚ Recuperação" no app, autoriza uma vez e digita os números (o print é opcional).', 'Você vê em Clientes → dois cliques → "Recuperação". Dá para lançar por ele a partir de um print do WhatsApp.', 'Quando sono, VFC ou FC de repouso saem do normal, o nome aparece no topo de Clientes e no Painel presencial.', 'As médias de cada mês entram no relatório "Treinos e cargas".'],
+      caso: ['Apareceu o aviso de um aluno. O que faço?', 'Pergunte como ele está antes do treino. Se o cansaço se confirmar, alivie o dia ou aplique o deload da semana.'] },
   ] },
   { grupo: 'Consultoria e nutrição', itens: [
     { id: 'consulta', titulo: 'Consulta', rota: '#/clientes', para: 'A consulta inteira em 6 etapas, com um documento no fim.',

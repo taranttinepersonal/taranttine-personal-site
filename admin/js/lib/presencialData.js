@@ -5,6 +5,7 @@ import {
 import { blockInfo, defaultBlockWeeks } from '../../../app/js/lib/rotation.js';
 import { techniqueFromMethod } from '../../../app/js/lib/techniques.js';
 import { orderRows, isStretch } from '../../../app/js/lib/ordering.js';
+import { fetchRecoveryLogs } from '../../../app/js/lib/recovery.js';
 
 function todayIso() {
   const n = new Date();
@@ -51,8 +52,10 @@ export async function loadPresencialClient(clientId) {
     .from('training_level_assessments').select('nivel_final, recorded_at')
     .eq('client_id', clientId).order('recorded_at', { ascending: false }).limit(1);
   const level = levels?.[0] || null;
+  const since = new Date(Date.now() - 45 * 86400000).toISOString().slice(0, 10);
+  const recovery = await fetchRecoveryLogs(clientId, { since }).catch(() => []); // antes da migração 0058: vazio
 
-  if (!program) return { profile, program: null, days: [], level, logs: [], phases: getPhases(null), info: null, signals: [] };
+  if (!program) return { profile, program: null, days: [], level, recovery, logs: [], phases: getPhases(null), info: null, signals: [] };
 
   const { data: signals, error: sErr } = await supabase
     .from('weekly_signals')
@@ -137,7 +140,7 @@ export async function loadPresencialClient(clientId) {
   const block = blockInfo({ start: blockStart, blockWeeks, today: todayIso() });
 
   return {
-    profile, program, days: daysOut, extras, sectionTitles: Object.fromEntries((secRows || []).map(x => [x.id, x.title])), level, logs,
+    profile, program, days: daysOut, extras, sectionTitles: Object.fromEntries((secRows || []).map(x => [x.id, x.title])), level, recovery, logs,
     phases, info, signals, currentSignal, deloadApplied, deloadWeeks,
     deloadSuggested: deloadRecommended(signals),
     block: block && { ...block, custom: !!program.block_weeks },
@@ -216,11 +219,12 @@ export async function loadCargaHistory(clientId) {
 // Dados extras do relatório de evolução (contato, composição corporal). Falha de uma
 // tabela não derruba o relatório: a seção correspondente só não aparece.
 export async function loadEvolutionExtras(clientId) {
-  const [prof, progress, skin, cargas] = await Promise.all([
+  const [prof, progress, skin, cargas, recovery] = await Promise.all([
     supabase.from('profiles').select('phone, birth_date').eq('id', clientId).single(),
     supabase.from('progress_entries').select('recorded_at, weight_kg, body_fat_pct, measurements').eq('client_id', clientId).order('recorded_at'),
     supabase.from('skinfold_assessments').select('*').eq('client_id', clientId).order('recorded_at'),
     loadCargaHistory(clientId),
+    fetchRecoveryLogs(clientId).catch(() => []),
   ]);
   return {
     phone: prof.data?.phone || '',
@@ -228,5 +232,6 @@ export async function loadEvolutionExtras(clientId) {
     progress: progress.data || [],
     skinfolds: skin.data || [],
     cargas,
+    recovery,
   };
 }

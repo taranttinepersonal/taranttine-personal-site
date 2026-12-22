@@ -5,6 +5,7 @@
 import { parseNum, fmt, weeklyVolume, bandFor, volumeStatus, LEVEL_BANDS } from './progression.js';
 import { sumSkinfolds, calcBodyFat } from './skinfold.js';
 import { monthlySummary, exerciseSeries, monthLabel } from './loadSummary.js';
+import { recoveryMonthly } from './recoveryStats.js';
 
 // Explicações pro cliente, em linguagem simples. Fases personalizadas sem texto próprio
 // caem num texto genérico montado com o RIR e o volume da fase.
@@ -85,6 +86,7 @@ export function buildEvolution(d, extras = {}, { period = 'inicio', comment = ''
     fase: phaseModel(d),
     numeros: { sessoes, porSemana: span ? sessoes / span : 0, avaliados: exercicios.length, evoluiram, estimadas },
     destaques, graficos, volume, mensal: monthlySummary(cargas),
+    recuperacao: recoveryMonthly((extras.recovery || []).filter(l => inWindow(l.recorded_on))),
     composicao: composition(extras, cutoff),
     comentario: String(comment || '').trim(),
     profissional: 'Personal Trainer · Padel Coach',
@@ -203,6 +205,11 @@ export function evolutionHtml(m, logoUrl) {
     ${m.composicao.rows.map(r => { const dv = r.de != null ? r.para - r.de : null; return `<tr><td><b>${esc(r.label)}</b></td><td class="q">${r.de != null ? `${withUnit(r.de, r.unit)}<div class="sc">${fmtBR(r.deData)}</div>` : '—'}</td><td class="q">${withUnit(r.para, r.unit)}<div class="sc">${fmtBR(r.paraData)}</div></td><td class="q">${dv != null ? `${sign(dv)}${withUnit(Math.abs(dv), r.unit)}` : '—'}</td></tr>`; }).join('')}
     </tbody></table><p class="note">% de gordura calculado por ${esc(m.composicao.fonte)}.</p></div>` : '';
 
+  const rc = m.recuperacao;
+  const rec = rc ? `<div class="orient"><h4>Recuperação, média de cada mês</h4><div class="scroll"><table class="mensal"><thead><tr><th>Medida</th>${rc.months.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>
+    ${rc.rows.map(r => `<tr><td>${esc(r.label)}</td>${r.cells.map(c => `<td class="q">${c == null ? '<span class="sc">—</span>' : esc(c)}</td>`).join('')}</tr>`).join('')}
+    </tbody></table></div><p class="note">Dados do seu relógio, enviados por você: ${rc.manhas.reduce((a, b) => a + b, 0)} manhãs e ${rc.treinos.reduce((a, b) => a + b, 0)} pós-treinos.</p></div>` : '';
+
   const prox = f?.proxima ? `<div class="howto"><b>Próxima fase: ${esc(f.proxima.label)}</b> — entra em ${f.proxima.emSemanas} semana${f.proxima.emSemanas === 1 ? '' : 's'}. ${esc(f.proxima.texto)}</div>` : '';
   const como = f ? `<div class="howto"><b>Como ler o seu momento:</b> ${esc(f.texto)}${f.isDeload ? '' : ' Subir a carga é o objetivo, mas só quando as repetições da faixa foram completas.'}</div>` : '';
 
@@ -280,6 +287,7 @@ ${table}
 <p class="note" style="margin:-4px 0 10px">${n.estimadas ? '* Carga importada da planilha anterior ou de partida (estimada). ' : ''}Destaques e gráficos pedem 2 treinos registrados e não contam semanas de deload. O banco guarda todos os registros.</p>`}
 ${vol}
 ${comp}
+${rec}
 ${prox}
 ${m.comentario ? `<div class="orient"><h4>Observações do treinador</h4><p style="font-size:9.5pt;white-space:pre-line">${esc(m.comentario)}</p></div>` : ''}
 <div class="sign"><div class="next">${f?.proxima ? `Próxima fase<br><b>${esc(f.proxima.label)}</b>` : f ? `Semana ${f.semana} de ${f.total}<br><b>${esc(f.label)}</b>` : ''}</div><div class="line"><b>Taranttine Junior</b>${esc(m.profissional)}</div></div>

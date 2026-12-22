@@ -4,6 +4,7 @@ import {
 } from '../../../app/js/lib/progression.js';
 import { loadPresencialClient, loadEvolutionExtras, isMissingColumn } from '../lib/presencialData.js';
 import { buildEvolution, evolutionHtml, evolutionToWhatsApp, PERIODS } from '../../../app/js/lib/evolutionDoc.js';
+import { recoverySignal } from '../../../app/js/lib/recoveryStats.js';
 import { suggestRotation, defaultBlockWeeks, blockInfo, peakLoad, startLoad, DEFAULT_START_PCT, patternOf, ROTATION_BANK } from '../../../app/js/lib/rotation.js';
 import { applySwaps, createNextCycle, loadArchivedExerciseIds } from '../lib/rotationActions.js';
 import { addExercise, removeExtra, moveExercise, setExtraIndex } from '../lib/sessionActions.js';
@@ -474,6 +475,7 @@ function pageHtml(d, ui) {
       </div>
       <a href="#/presenciais" class="admin-btn">← Presenciais</a>
     </div>
+    ${recoveryNote(d, id)}
     <div class="pc-links">
       <a class="admin-btn" href="#/cliente/${id}/treino">Editar ficha</a>
       <a class="admin-btn" href="#/cliente/${id}/evolucao">Evolução</a>
@@ -925,6 +927,12 @@ function presentationHtml(d, ui) {
       <div class="admin-row-sub">Pra enviar: 1) <b>Gerar PDF</b> e, na impressão, escolher "Salvar como PDF". 2) <b>Mensagem no WhatsApp</b> abre a conversa com o texto pronto: é só anexar o PDF.</div>
     </div>
     <iframe id="pc-preview" class="pc-preview" title="Prévia do relatório de evolução"></iframe>`;
+}
+
+// Sono, VFC ou FC de repouso fora do normal nas últimas manhãs.
+function recoveryNote(d, id) {
+  const alerts = recoverySignal(d.recovery || []);
+  return alerts?.length ? `<a class="admin-card" href="#/cliente/${id}/recuperacao" style="display:block;border-color:#F0A500;text-decoration:none;color:var(--text);">⌚ <b>Recuperação:</b> ${alerts.map(esc).join('; ')}.</a>` : '';
 }
 
 // ---------- utilidades ----------

@@ -91,6 +91,7 @@ export async function renderWorkout(session) {
 
   document.getElementById('logout-btn').addEventListener('click', () => signOut());
   document.getElementById('nav-progresso').addEventListener('click', () => { window.location.hash = '/progresso'; });
+  document.getElementById('nav-recuperacao').addEventListener('click', () => { window.location.hash = '/recuperacao'; });
   document.getElementById('nav-anamnese').addEventListener('click', () => { window.location.hash = '/anamnese'; });
   document.getElementById('nav-indicacao').addEventListener('click', () => { window.location.hash = '/indicacao'; });
   document.getElementById('nav-nutricao').addEventListener('click', () => { window.location.hash = '/nutricao'; });

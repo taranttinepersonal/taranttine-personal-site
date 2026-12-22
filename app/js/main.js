@@ -13,6 +13,7 @@ import { renderTermo } from './pages/termo.js';
 import { renderExames } from './pages/exames.js';
 import { renderDiario } from './pages/diario.js';
 import { renderMyPackage } from './pages/pacote.js';
+import { renderRecovery } from './pages/recuperacao.js';
 import { plano50Gate } from './lib/plano50.js';
 import { renderPlano50Inicio, renderPlano50Hold, renderPlano50Expirado } from './pages/plano50.js';
 
@@ -62,6 +63,12 @@ route('/plano50-inicio', async () => {
   if (gate.state === 'expired') return renderPlano50Expirado();
   if (gate.state === 'hold') return renderPlano50Hold();
   renderPlano50Inicio(session);
+});
+
+route('/recuperacao', async () => {
+  const session = await getSession();
+  if (!session) return navigate('/login');
+  renderRecovery(session);
 });
 
 route('/progresso', async () => {

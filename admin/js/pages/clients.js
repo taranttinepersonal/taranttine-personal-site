@@ -1,5 +1,6 @@
 import { supabase } from '../../../app/js/supabaseClient.js';
 import { clientMenuHtml, onDoubleTap, openClientPanel } from '../lib/clientPanel.js';
+import { recoverySignal } from '../../../app/js/lib/recoveryStats.js';
 
 export async function renderClients(main) {
   main.innerHTML = `
@@ -52,7 +53,18 @@ export async function renderClients(main) {
     </div>
   ` : '';
 
-  const banner = birthdayBanner + adjustmentBanner;
+  // sono, VFC ou FC de repouso fora do normal (some sozinho se a tabela ainda não existe)
+  const since = new Date(Date.now() - 45 * 86400000).toISOString().slice(0, 10);
+  const { data: mornings } = await supabase.from('recovery_logs')
+    .select('client_id, kind, recorded_on, sleep_hours, hrv, resting_hr').eq('kind', 'manha').gte('recorded_on', since);
+  const tired = clients.filter(c => c.active && recoverySignal((mornings || []).filter(l => l.client_id === c.id))?.length);
+  const recoveryBanner = tired.length ? `
+    <div class="admin-card" style="border-color:#F0A500;margin-bottom:16px;">
+      ⌚ <b>Recuperação para olhar:</b> ${tired.map(c => `<a href="#/cliente/${c.id}/recuperacao">${escapeHtml(c.full_name)}</a>`).join(', ')}
+    </div>
+  ` : '';
+
+  const banner = birthdayBanner + adjustmentBanner + recoveryBanner;
 
   list.className = '';
   list.innerHTML = banner + `<div class="admin-card cp-list">

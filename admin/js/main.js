@@ -20,6 +20,7 @@ import { renderClientData } from './pages/clientData.js';
 import { renderAssessment } from './pages/assessment.js';
 import { renderReport } from './pages/report.js';
 import { renderCargas } from './pages/cargas.js';
+import { renderRecoveryAdmin } from './pages/recuperacao.js';
 import { renderAnamneseReport } from './pages/anamneseReport.js';
 import { renderPresenciais } from './pages/presenciais.js';
 import { renderPresencial } from './pages/presencial.js';
@@ -237,6 +238,7 @@ async function handleDynamicRoutes() {
   const prescricaoMatch = hash.match(/^\/cliente\/([^/]+)\/prescricao$/);
   const dadosMatch = hash.match(/^\/cliente\/([^/]+)\/dados$/);
   const avaliacaoMatch = hash.match(/^\/cliente\/([^/]+)\/avaliacao$/);
+  const recuperacaoMatch = hash.match(/^\/cliente\/([^/]+)\/recuperacao$/);
   const cargasMatch = hash.match(/^\/cliente\/([^/]+)\/cargas$/);
   const relatorioMatch = hash.match(/^\/cliente\/([^/]+)\/relatorio$/);
   const consultaMatch = hash.match(/^\/cliente\/([^/]+)\/consulta$/);
@@ -303,6 +305,10 @@ async function handleDynamicRoutes() {
     if (!(await requireTrainer())) return;
     const main = renderShell('/clientes');
     renderLabs(main, examesMatch[1]);
+  } else if (recuperacaoMatch) {
+    if (!(await requireTrainer())) return;
+    const main = renderShell('/clientes');
+    renderRecoveryAdmin(main, recuperacaoMatch[1]);
   } else if (cargasMatch) {
     if (!(await requireTrainer())) return;
     const main = renderShell('/clientes');
