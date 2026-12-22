@@ -4,6 +4,7 @@
   "description": "Acompanhe seu treino, carga e evolução com o Taranttine Personal.",
   "start_url": "/app/",
   "scope": "/app/",
+  "share_target": { "action": "/app/", "method": "GET", "params": { "title": "title", "text": "text", "url": "url" } },
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#080808",

@@ -149,6 +149,7 @@ export function renderDay(day, sections, exercises, historyByExercise, completed
 
   html += renderNutritionTip(dayIndex);
   html += `<button class="send-btn" data-send-day="${day.id}" data-day-label="${escapeHtml(day.label)}">📤 Enviar treino de hoje</button>`;
+  html += `<a href="#/recuperacao" style="display:block;text-align:center;padding:12px;margin-top:8px;border:1px solid var(--border2);border-radius:10px;color:var(--muted);font-size:13px;text-decoration:none;">⌚ Treinou com relógio? Mande o link</a>`;
   html += `</div>`;
   return html;
 }

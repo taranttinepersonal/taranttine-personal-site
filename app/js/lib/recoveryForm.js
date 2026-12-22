@@ -6,6 +6,25 @@ const APP = { card: 'ex-card', title: 'ex-name', label: 'form-label', input: 'lo
 // O aluno só cola o link e dá o esforço. Os outros números do treino são para o treinador (full).
 const fieldsFor = (kind, full) => (kind === 'treino' && !full ? FIELDS.treino.filter(f => f.key === 'rpe') : FIELDS[kind]);
 
+// Esforço em um toque (só no app do aluno).
+const effortHtml = (css) => `<div style="margin-top:4px;"><label class="${css.label}">Quão pesado foi? (0 leve, 10 máximo)</label>
+  <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;">${Array.from({ length: 11 }, (_, i) => `<button type="button" data-rc-rpe="${i}" style="padding:10px 0;border-radius:8px;border:1.5px solid var(--border2);background:var(--black3);color:var(--text);font-weight:700;font-size:14px;cursor:pointer;">${i}</button>`).join('')}</div>
+  <input type="hidden" id="rc-rpe"></div>`;
+
+// Marca o número tocado. Devolve true quando o clique era no esforço.
+export function pickEffort(root, target) {
+  const chip = target.closest('[data-rc-rpe]');
+  if (!chip) return false;
+  root.querySelector('#rc-rpe').value = chip.dataset.rcRpe;
+  root.querySelectorAll('[data-rc-rpe]').forEach(b => {
+    const on = b === chip;
+    b.style.background = on ? 'var(--green)' : 'var(--black3)';
+    b.style.color = on ? '#000' : 'var(--text)';
+    b.setAttribute('aria-pressed', on);
+  });
+  return true;
+}
+
 export function recoveryFormHtml(kind, css = APP, { full = false, date = todayIso() } = {}) {
   const inp = (attrs) => `<input class="${css.input}" ${attrs} style="margin:0;">`;
   const field = (f) => f.type === 'hm'
@@ -16,8 +35,10 @@ export function recoveryFormHtml(kind, css = APP, { full = false, date = todayIs
       ${Object.entries(KINDS).map(([k, l]) => `<button type="button" class="${css.tab}" data-rc-kind="${k}" style="${k === kind ? 'font-weight:700;color:var(--green);' : ''}">${l}</button>`).join('')}
     </div>
     <label class="${css.label}">Dia</label>${inp(`type="date" id="rc-date" value="${date}" max="${todayIso()}"`)}
-    ${kind === 'treino' ? `<label class="${css.label}" style="margin-top:12px;">Link do treino</label>${inp('type="text" id="rc-link" autocomplete="off" placeholder="Cole aqui o que o relógio compartilhou"')}` : ''}
-    <div style="display:grid;grid-template-columns:${kind === 'treino' && !full ? '1fr' : '1fr 1fr'};gap:10px;margin-top:10px;">${fieldsFor(kind, full).map(field).join('')}</div>
+    ${kind === 'treino' ? `<label class="${css.label}" style="margin-top:12px;">Link do treino</label>
+      ${full ? '' : `<button type="button" class="${css.button}" data-rc-paste style="margin:0 0 8px;">📋 Colar o link do treino</button>`}
+      ${inp('type="text" id="rc-link" autocomplete="off" placeholder="O link aparece aqui"')}` : ''}
+    ${kind === 'treino' && !full ? effortHtml(css) : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">${fieldsFor(kind, full).map(field).join('')}</div>`}
     <label class="${css.label}" style="margin-top:12px;">Observação (opcional)</label>${inp('type="text" id="rc-note" maxlength="300"')}
     <button type="button" class="${css.button}" id="rc-save" style="margin-top:14px;">Enviar</button>
     <div class="${css.msg}" id="rc-msg"></div>`;

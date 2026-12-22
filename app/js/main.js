@@ -14,6 +14,7 @@ import { renderExames } from './pages/exames.js';
 import { renderDiario } from './pages/diario.js';
 import { renderMyPackage } from './pages/pacote.js';
 import { renderRecovery } from './pages/recuperacao.js';
+import { activityLink } from './lib/recoveryStats.js';
 import { plano50Gate } from './lib/plano50.js';
 import { renderPlano50Inicio, renderPlano50Hold, renderPlano50Expirado } from './pages/plano50.js';
 
@@ -144,6 +145,14 @@ onAuthStateChange((session) => {
   if (session && (hash === '/login' || hash === '/')) goToClientOrAdmin();
   if (!session && hash !== '/login') navigate('/login');
 });
+
+// Android: o app instalado aparece no "Compartilhar" do celular e recebe o link do treino.
+const shared = new URLSearchParams(window.location.search);
+const sharedLink = activityLink(`${shared.get('url') || ''} ${shared.get('text') || ''}`);
+if (sharedLink) {
+  sessionStorage.setItem('treino-link', sharedLink);
+  window.history.replaceState(null, '', '/app/#/recuperacao');
+}
 
 startRouter();
 
