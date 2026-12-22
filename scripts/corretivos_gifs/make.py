@@ -166,9 +166,156 @@ def chin_tuck(t):  # EX2083 retração cervical: queixo para trás sem inclinar 
     c.line([(176, 60), (136, 60)], GOLD, 3); c.line([(136, 60), (146, 53)], GOLD, 3); c.line([(136, 60), (146, 67)], GOLD, 3)
     return c.out()
 
+# ---------------------------------------------------------------- liberação com rolo e bolinha (passo "soltar")
+ROLL, ROLL_IN = (120, 126, 138), (205, 209, 216)
+
+def roller(c, x, y=185, r=13): c.circle(x, y, r, fill=ROLL_IN, outline=ROLL, w=4); c.dot(x, y, 3, ROLL)
+
+def arrows(c, x, y, half=22):
+    """seta dupla: o corpo vai e volta sobre o rolo"""
+    c.line([(x - half, y), (x + half, y)], GOLD, 2.4)
+    for s in (-1, 1):
+        e = x + s * half; c.line([(e - s * 7, y - 5), (e, y), (e - s * 7, y + 5)], GOLD, 2.4)
+
+def seated_roll(t, seg):
+    """sentado com as pernas esticadas, mãos atrás, quadril fora do chão; o corpo desliza sobre o rolo"""
+    c = Canvas(); c.floor()
+    rx = 160 if seg == 'calf' else 134
+    dx = lerp(-13, 13, t)
+    hip, knee, ankle = (96 + dx, 165), (146 + dx, 168), (194 + dx, 170)
+    sh = (hip[0] - 22, 124)
+    roller(c, rx)
+    c.line([sh, (hip[0] - 40, 162), (hip[0] - 36, 196)], DIM, 6)                            # braços apoiando atrás
+    c.line([hip, knee, ankle], BODY); c.line([ankle, (ankle[0] + 6, 154)], BODY, 6)         # perna e pé
+    c.line([(knee[0], knee[1]), ankle] if seg == 'calf' else [(hip[0] + 8, hip[1]), knee], GOLD, 9)
+    c.line([sh, hip], BODY, 8); c.head(sh[0] - 4, sh[1] - 16)
+    arrows(c, rx, 216)
+    return c.out()
+
+def roll_calf(t): return seated_roll(t, 'calf')
+def roll_ham(t): return seated_roll(t, 'ham')
+
+def roll_glute(t):  # sentado no rolo, tornozelo cruzado sobre o joelho do outro lado
+    c = Canvas(); c.floor(); dx = lerp(-9, 9, t)
+    hip = (100 + dx, 163); sh = (78 + dx, 112); knee = (142 + dx, 134); foot = (166, 196)
+    roller(c, 100)
+    c.line([sh, (60 + dx, 150), (58, 196)], DIM, 6)
+    c.line([hip, knee, foot], DIM, 7)                                                        # perna apoiada
+    c.line([hip, (136 + dx, 108), (146 + dx, 136)], BODY)                                    # perna cruzada
+    c.line([sh, hip], BODY, 8); c.head(sh[0] - 4, sh[1] - 16); c.dot(hip[0], hip[1] - 2, 8)
+    arrows(c, 100, 216, 18)
+    return c.out()
+
+def roll_quad(t):  # de bruços nos antebraços, rolo na frente do quadril/coxa
+    c = Canvas(); c.floor(); dx = lerp(-13, 13, t)
+    sh, hip, knee, ankle = (66 + dx, 156), (112 + dx, 165), (158 + dx, 168), (204 + dx, 170)
+    roller(c, 134)
+    c.line([sh, (68 + dx, 194), (44 + dx, 196)], DIM, 7)
+    c.line([sh, hip], BODY, 8); c.line([hip, knee, ankle], BODY); c.head(sh[0] - 18, 144)
+    c.line([(hip[0] + 4, hip[1] + 1), (knee[0] - 6, knee[1])], GOLD, 9)
+    arrows(c, 134, 216)
+    return c.out()
+
+def roll_side(t):  # deitado de lado no antebraço, rolo na lateral da coxa; a perna de cima apoia à frente
+    c = Canvas(); c.floor(); dx = lerp(-12, 12, t)
+    sh, hip, knee, ankle = (66 + dx, 140), (112 + dx, 162), (156 + dx, 169), (204 + dx, 178)
+    roller(c, 136)
+    c.line([sh, (62 + dx, 193), (90 + dx, 196)], DIM, 7)
+    c.line([sh, hip], BODY, 8); c.line([hip, knee, ankle], BODY); c.head(sh[0] - 14, 125)
+    c.line([(hip[0] + 4, hip[1] + 2), (knee[0] - 4, knee[1])], GOLD, 9)
+    c.line([hip, (124 + dx, 126), (150 + dx, 196)], DIM, 6)                                  # perna de cima
+    arrows(c, 136, 216)
+    return c.out()
+
+def roll_lat(t):  # de lado, rolo logo abaixo da axila, braço de baixo esticado
+    c = Canvas(); c.floor(); dx = lerp(-10, 12, t)
+    hand, sh, rib, hip, ankle = (26 + dx, 158), (78 + dx, 163), (104 + dx, 169), (138 + dx, 185), (212 + dx, 193)
+    roller(c, 96)
+    c.line([sh, hand], BODY, 7); c.line([sh, rib, hip], BODY, 9); c.line([hip, ankle], BODY)
+    c.line([(sh[0] + 4, sh[1] + 1), (rib[0] + 6, rib[1] + 3)], GOLD, 11); c.head(sh[0] - 6, 140)
+    c.line([hip, (158 + dx, 150), (178 + dx, 196)], DIM, 6)
+    arrows(c, 96, 216, 20)
+    return c.out()
+
+def roll_thoracic(t):  # de barriga para cima, mãos na nuca, rolo no meio das costas
+    c = Canvas(); c.floor(); dx = lerp(-9, 11, t)
+    sh, hip, knee, foot = (70 + dx, 160), (124 + dx, 180), (158 + dx, 134), (182, 196)
+    mid = (98 + dx, 166)
+    roller(c, 96)
+    c.line([hip, knee, foot], BODY); c.line([sh, mid, hip], BODY, 9); c.line([(sh[0] + 6, sh[1] + 2), (mid[0] + 8, mid[1] + 3)], GOLD, 11)
+    head = (sh[0] - 18, 150)
+    c.head(*head); c.line([sh, (head[0] + 10, 118), (head[0] - 4, head[1] - 4)], DIM, 6)     # cotovelo alto, mão na nuca
+    arrows(c, 96, 216, 20)
+    return c.out()
+
+def ball_pec(t):  # de frente para a parede, bolinha entre o peito e a parede
+    c = Canvas(); c.floor(212)
+    c.rect(150, 26, 176, 212)
+    dy = lerp(-7, 7, t)
+    c.line([(104, 212), (112, 166), (112, 140)], BODY); c.line([(92, 212), (104, 168), (112, 140)], DIM, 6)
+    c.line([(112, 140), (124, 86 + dy)], BODY, 9); c.head(122, 66 + dy, 12)
+    c.circle(140, 100, 10, fill=GOLD, outline=GOLD, w=0)
+    c.line([(123, 90 + dy), (128, 124 + dy), (149, 126 + dy)], DIM, 6)                       # mão apoiada na parede
+    c.line([(194, 82), (194, 118)], GOLD, 2.4)
+    for s, y in ((-1, 82), (1, 118)): c.line([(189, y - s * 7), (194, y), (199, y - s * 7)], GOLD, 2.4)
+    return c.out()
+
+def tibial_raise(t):  # encostado na parede, calcanhares no chão, sobe a ponta dos pés
+    c = Canvas(); c.floor(204)
+    c.rect(40, 26, 64, 204)
+    heel = (132, 200); ang = math.radians(lerp(0, 34, t))
+    toe = (heel[0] + 34 * math.cos(ang), heel[1] - 34 * math.sin(ang))
+    hip, knee, ankle = (82, 118), (108, 154), (132, 190)
+    c.line([(70, 70), hip], BODY, 9); c.head(76, 50)
+    c.line([hip, knee, ankle], BODY); c.line([knee, ankle], GOLD, 9); c.line([ankle, heel, toe], GOLD)
+    c.line([(70, 76), (78, 108), (84, 128)], DIM, 6)
+    c.dot(*toe)
+    return c.out()
+
+def heel_squeeze(t):  # de costas, bolinha entre os calcanhares, sobe na ponta dos pés sem deixar cair
+    c = Canvas(); c.floor(206)
+    up = 16 * t
+    for x, fx in ((107, 100), (133, 140)):
+        ankle = (x, 190 - up)
+        c.line([(fx, 204), (x + (fx - x) * .2, 204 - up * .25), ankle], GOLD, 7)
+        c.line([(x + (120 - x) * -.15, 124 - up), (x, 158 - up), ankle], BODY)
+        c.line([(x, 158 - up), ankle], GOLD, 9)
+    c.line([(105, 122 - up), (135, 122 - up)], BODY, 8); c.line([(120, 122 - up), (120, 66 - up)], BODY, 9)
+    c.line([(98, 72 - up), (142, 72 - up)], BODY, 8); c.head(120, 48 - up)
+    c.circle(120, 189 - up, 8, fill=GOLD, outline=GOLD, w=0)
+    if t > .5: c.line([(166, 196), (166, 168)], GOLD, 2.4); c.line([(160, 176), (166, 168), (172, 176)], GOLD, 2.4)
+    return c.out()
+
+def knee_raise(t):  # em pé, com apoio, sobe o joelho acima do quadril sem jogar o tronco para trás
+    c = Canvas(); c.floor(212)
+    c.rect(176, 40, 200, 212)
+    hip = (108, 128)
+    c.line([hip, (108, 170), (110, 210)], DIM, 7)
+    knee = lp((116, 170), (152, 116), t); ankle = lp((112, 209), (146, 162), t)
+    c.line([hip, knee], GOLD, 9); c.line([knee, ankle, (ankle[0] + 14, ankle[1] + 2)], BODY)
+    c.line([hip, (108, 70)], BODY, 9); c.head(108, 50)
+    c.line([(108, 80), (142, 104), (175, 98)], DIM, 6)
+    c.dashed([(76, 128), (170, 128)], (222, 196, 140), 2, 4, 5)
+    return c.out()
+
+def roll_adductor(t):  # vista de cima: de bruços, a perna aberta para o lado com o rolo por dentro da coxa
+    c = Canvas(); dx = lerp(-11, 11, t)
+    c.rect(18, 26, 222, 222, fill=(248, 249, 251))
+    c.rect(131, 120, 153, 182, fill=ROLL_IN, outline=ROLL, w=4)
+    pelvis = (84 + dx, 136)
+    c.line([(84 + dx, 72), pelvis], BODY, 14); c.head(84 + dx, 52, 13)
+    c.line([(84 + dx, 78), (56 + dx, 70), (58 + dx, 44)], DIM, 7); c.line([(84 + dx, 78), (112 + dx, 70), (110 + dx, 44)], DIM, 7)
+    c.line([pelvis, (76 + dx, 176), (72 + dx, 212)], BODY, 8)
+    knee = (174 + dx, 152)
+    c.line([pelvis, knee], BODY, 9); c.line([(108 + dx, 142), (158 + dx, 149)], GOLD, 11); c.line([knee, (172 + dx, 200)], BODY, 7)
+    arrows(c, 142, 100, 20)
+    return c.out()
+
 EXERCISES = {
     'EX2080': cat_cow, 'EX2081': bird_dog, 'EX2082': open_book, 'EX2083': chin_tuck, 'EX2084': hip_flexor,
     'EX2085': wall_slide, 'EX2086': dowel_pass, 'EX2087': pallof, 'EX2088': single_leg, 'EX486': hip_9090, 'EX2078': heel_slide,
+    'EX2089': roll_calf, 'EX2090': roll_adductor, 'EX2091': roll_side, 'EX2092': roll_ham, 'EX2093': roll_quad, 'EX2094': roll_glute,
+    'EX2095': roll_lat, 'EX2096': roll_thoracic, 'EX2097': ball_pec, 'EX2098': tibial_raise, 'EX2099': heel_squeeze, 'EX2100': knee_raise,
 }
 
 def build(fn, steps=12, hold=700, step=100):

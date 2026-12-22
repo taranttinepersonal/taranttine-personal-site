@@ -1,10 +1,12 @@
 // Leitura e gravação do teste funcional e da inclusão dos corretivos na ficha (regras puras em app/js/lib/functionalTest.js).
 import { supabase } from '../../../app/js/supabaseClient.js';
-import { TEST_BY_KEY } from '../../../app/js/lib/functionalTest.js';
 
 const must = ({ data, error }) => { if (error) throw error; return data; };
 export const isMissingFunctional = (e) => !!e && (['42P01', 'PGRST205'].includes(e.code) || /functional_assessments/.test(e.message || ''));
 export const CORRECTIVE_TITLE = 'Corretivos';
+const METHOD = { mob: 'Mobilidade', cor: 'Corretivo', soltar: 'Soltar', alongar: 'Alongar', ativar: 'Ativar', integrar: 'Integrar' };
+// o nome do grupo começa com "Mobilidade" para não entrar no volume semanal
+const GROUP = { mob: 'Mobilidade corretiva', cor: 'Mobilidade e corretivos', soltar: 'Mobilidade · 1 soltar', alongar: 'Mobilidade · 2 alongar', ativar: 'Mobilidade · 3 ativar', integrar: 'Mobilidade · 4 integrar' };
 
 export async function loadHistory(clientId) {
   return must(await supabase.from('functional_assessments').select('*').eq('client_id', clientId).order('recorded_at', { ascending: false }).order('created_at', { ascending: false }));
@@ -37,9 +39,10 @@ export async function addToProgram(clientId, block) {
     }
     const sec = must(await supabase.from('workout_sections').insert({ workout_day_id: day.id, title: CORRECTIVE_TITLE, icon: '🛠', sort_order: 0 }).select('id').single());
     const rows = block.map((e, i) => ({
-      section_id: sec.id, workout_day_id: day.id, exercise_id: e.id, sets: e.sets, reps: e.reps, rest_seconds: 30,
-      method: e.kind === 'mob' ? 'Mobilidade' : 'Corretivo', display_group: e.kind === 'mob' ? 'Mobilidade corretiva' : 'Mobilidade e corretivos',
-      tip: [e.tip, e.weak ? `Lado ${e.weak} mais fraco (${TEST_BY_KEY[e.test].label.toLowerCase()}): comece por ele e faça 1 série extra.` : ''].filter(Boolean).join(' ') || null, sort_order: i + 1,
+      section_id: sec.id, workout_day_id: day.id, exercise_id: e.id, sets: e.sets, reps: e.reps,
+      rest_seconds: e.kind === 'soltar' || e.kind === 'alongar' ? 0 : 30,
+      method: METHOD[e.kind], display_group: GROUP[e.kind],
+      tip: [e.tip, e.note].filter(Boolean).join(' ') || null, sort_order: i + 1,
     }));
     must(await supabase.from('workout_exercises').insert(rows).select('id'));
   }

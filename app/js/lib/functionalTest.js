@@ -1,3 +1,5 @@
+import { readComp, buildSteps, INFO } from './compensations.js';
+
 // Teste funcional (triagem de movimento): funções puras (sem Supabase) pra testar sozinhas.
 // 7 padrões de movimento, nota 0-3 (0 = dor, 1 = não completa o padrão, 2 = completa com compensação,
 // 3 = faz corretamente). Testes bilaterais têm nota por lado; vale o PIOR lado. É triagem para decidir
@@ -5,7 +7,7 @@
 
 export const TESTS = [
   { key: 'agachamento', label: 'Agachamento profundo', bilateral: false,
-    how: 'Bastão sobre a cabeça, braços esticados, pés na largura dos ombros. Agacha o máximo que conseguir (até 3 tentativas). Se não passar, repete com um calço de 2-3 cm sob os calcanhares.',
+    how: 'Bastão sobre a cabeça, braços esticados, pés na largura dos ombros. Agacha o máximo que conseguir (até 3 tentativas). Se não passar, repete com um calço de 2-3 cm sob os calcanhares. Para ver as compensações, faça 5 repetições e filme de frente, de lado e de trás.',
     crit: { 3: 'Tronco paralelo às canelas, coxa abaixo da horizontal, joelhos alinhados aos pés e bastão sobre os pés.', 2: 'Faz o agachamento correto, mas só com um calço sob os calcanhares.', 1: 'Mesmo com o calço: tronco e canelas não paralelos, coxa não passa da horizontal, joelhos saem do alinhamento ou a lombar arredonda.' } },
   { key: 'barreira', label: 'Passo sobre a barreira', bilateral: true,
     how: 'Bastão nos ombros, barreira na altura da tuberosidade da tíbia. Passa uma perna por cima, toca o calcanhar no chão do outro lado e volta, sem perder o alinhamento. Testa os dois lados.',
@@ -120,7 +122,8 @@ export function buildPlan(results = {}) {
     const score = s.scores[t.key];
     if (score == null || score === 0 || score === 3) return;
     const asym = s.asym.find(a => a.key === t.key) || null, p = PROTOCOLS[t.key];
-    const take = (list, n) => list.slice(0, n).map(e => ({ ...e, test: t.key, weak: asym && e.uni ? asym.weak : null }));
+    const take = (list, n) => list.slice(0, n).map(e => ({ ...e, test: t.key, weak: asym && e.uni ? asym.weak : null,
+      note: asym && e.uni ? `Lado ${asym.weak} mais fraco (${t.label.toLowerCase()}): comece por ele e faça 1 série a mais.` : '' }));
     priorities.push({
       key: t.key, label: t.label, score, asym, order: i,
       mob: take(p.mob, score === 1 ? p.mob.length : 2),
@@ -128,9 +131,23 @@ export function buildPlan(results = {}) {
     });
   });
   priorities.sort((a, b) => a.score - b.score || (b.asym ? 1 : 0) - (a.asym ? 1 : 0) || a.order - b.order);
-  const uniq = (list, n) => { const seen = new Set(), out = []; for (const e of list) { if (!seen.has(e.id)) { seen.add(e.id); out.push(e); } if (out.length >= n) break; } return out; };
-  const block = [...uniq(priorities.flatMap(p => p.mob), BLOCK_MAX.mob).map(e => ({ ...e, kind: 'mob' })), ...uniq(priorities.flatMap(p => p.cor), BLOCK_MAX.cor).map(e => ({ ...e, kind: 'cor' }))];
-  return { summary: s, alerts, priorities, block };
+
+  const comp = readComp(results);
+  if (comp.painIgnored) alerts.push({ type: 'dor', key: 'compensacao', text: 'Houve dor no agachamento: as compensações marcadas nele ficaram fora do bloco. Encaminhe antes de corrigir.' });
+  const steps = comp.any;
+  let block;
+  if (steps) {
+    // Bloco em 4 passos: as compensações vêm na frente; os outros testes entram como "alongar" e "ativar".
+    const extra = priorities.filter(p => !(p.key === 'agachamento' && comp.agach.length)).map(p => ({
+      alongar: p.mob.map(e => ({ id: e.id, side: e.weak ? [e.weak] : [], uni: e.uni, tip: e.tip, reps: e.reps, sets: e.sets })),
+      ativar: p.cor.map(e => ({ id: e.id, side: e.weak ? [e.weak] : [], uni: e.uni, tip: INFO[e.id]?.tip ?? e.tip, reps: e.reps, sets: 2 })),
+    }));
+    block = buildSteps(results, extra);
+  } else {
+    const uniq = (list, n) => { const seen = new Set(), out = []; for (const e of list) { if (!seen.has(e.id)) { seen.add(e.id); out.push(e); } if (out.length >= n) break; } return out; };
+    block = [...uniq(priorities.flatMap(p => p.mob), BLOCK_MAX.mob).map(e => ({ ...e, kind: 'mob' })), ...uniq(priorities.flatMap(p => p.cor), BLOCK_MAX.cor).map(e => ({ ...e, kind: 'cor' }))];
+  }
+  return { summary: s, alerts, priorities, block, steps, comp };
 }
 
 // Compara duas avaliações (a anterior e a atual): por teste, a nota anterior e se subiu, caiu ou ficou igual.

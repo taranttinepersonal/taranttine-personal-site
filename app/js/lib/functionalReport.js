@@ -3,6 +3,7 @@
 // leitura em uma frase e o que fazer com o resultado. Textos e desenhos são próprios.
 import * as FT from './functionalTest.js';
 import { figureSvg } from './functionalFigures.js';
+import { compLabels, compKeys, causes, PHASE_LABEL } from './compensations.js';
 
 // 0 dor · 1 não completa · 2 compensa · 3 correto (cores fixas: iguais na tela e no PDF)
 export const SCORE_COLORS = { 0: '#d64545', 1: '#e8883a', 2: '#e3b53c', 3: '#3fa67a' };
@@ -53,13 +54,12 @@ export function buildFunctionalReport({ current, previous = null, names = {}, es
   const priorities = plan.priorities.length
     ? `<ol class="ft-r-prio">${plan.priorities.map(p => `<li><b>${esc(p.label)}</b> · nota ${p.score}${p.asym ? ` · lado ${p.asym.weak} mais fraco` : ''}</li>`).join('')}</ol>` : '';
   const block = plan.block.length ? `
-    <div class="report-block"><div class="report-section-title ft-r-sub">Bloco corretivo (5-8 min no começo do treino)</div>
-    <table class="ft-r-table"><tbody>${plan.block.map(e => `<tr><td><span class="ft-r-tag ${e.kind}">${e.kind === 'mob' ? 'mobilidade' : 'corretivo'}</span></td><td><b>${nm(e.id)}</b>${e.tip ? `<div class="ft-r-tip">${esc(e.tip)}${e.weak ? ` Lado ${e.weak} mais fraco (${esc(FT.TEST_BY_KEY[e.test].label.toLowerCase())}): comece por ele.` : ''}</div>` : ''}</td><td class="ft-r-sr">${e.sets}×${esc(e.reps)}</td></tr>`).join('')}</tbody></table>
-    <p class="ft-r-hint">Primeiro mobilidade, depois estabilidade. Reavalie depois de um bloco de 4 a 6 semanas para ver se as notas subiram.</p></div>`
-    : (s.complete && !s.pains.length ? '<p class="ft-r-hint">Todos os padrões com nota 3: mantenha o treino e reavalie quando precisar.</p>' : '');
+    <div class="report-block"><div class="report-section-title ft-r-sub">${plan.steps ? 'Bloco corretivo em 4 passos (cerca de 10 min no começo do treino)' : 'Bloco corretivo (5-8 min no começo do treino)'}</div>
+    <table class="ft-r-table"><tbody>${plan.block.map(e => `<tr><td><span class="ft-r-tag ${e.kind}">${PHASE_LABEL[e.kind] || (e.kind === 'mob' ? 'mobilidade' : 'corretivo')}</span></td><td><b>${nm(e.id)}</b>${e.tip || e.note ? `<div class="ft-r-tip">${esc([e.tip, e.note].filter(Boolean).join(' '))}</div>` : ''}</td><td class="ft-r-sr">${e.sets}×${esc(e.reps)}</td></tr>`).join('')}</tbody></table>
+    <p class="ft-r-hint">${plan.steps ? 'Faça na ordem: soltar, alongar, ativar e integrar.' : 'Primeiro mobilidade, depois estabilidade.'} Reavalie depois de um bloco de 4 a 6 semanas.</p></div>`
+    : (s.complete && !s.pains.length && !plan.steps ? '<p class="ft-r-hint">Todos os padrões com nota 3: mantenha o treino e reavalie quando precisar.</p>' : '');
 
-  return `
-    <div class="report-section-title print-page-break">Teste Funcional · ${fmtDate(current.recorded_at)}</div>
+  const testsHtml = `
     <div class="ft-r-summary">
       <div class="ft-r-total"><b>${s.total ?? '—'}</b><small>/ ${FT.MAX_TOTAL}</small></div>
       <div class="ft-r-summary-text">
@@ -70,8 +70,20 @@ export function buildFunctionalReport({ current, previous = null, names = {}, es
       </div>
     </div>
     <div class="ft-r-legend"><span style="background:${SCORE_COLORS[0]}"></span>0 dor <span style="background:${SCORE_COLORS[1]}"></span>1 não completa <span style="background:${SCORE_COLORS[2]}"></span>2 com compensação <span style="background:${SCORE_COLORS[3]}"></span>3 correto</div>
-    <div class="ft-r-grid">${rows(FT.TESTS.map(t => testCard(t, cur, prev, esc))).map(r => `<div class="ft-r-row">${r.join('')}</div>`).join('')}</div>
+    <div class="ft-r-grid">${rows(FT.TESTS.map(t => testCard(t, cur, prev, esc))).map(r => `<div class="ft-r-row">${r.join('')}</div>`).join('')}</div>`;
+  const labels = compLabels(current.results), now = compKeys(current.results), before = previous ? compKeys(previous.results) : new Map();
+  const gone = [...before].filter(([k]) => !now.has(k)).map(([, l]) => l);
+  const comps = labels.agach.length || labels.uni.length || gone.length ? `<div class="report-block"><div class="report-section-title ft-r-sub">O que apareceu no agachamento</div>
+    ${labels.agach.length ? `<p class="ft-r-hint">${esc(labels.agach.join(' · '))}</p>` : ''}
+    ${labels.uni.length ? `<p class="ft-r-hint">Numa perna só: ${esc(labels.uni.join(' · '))}</p>` : ''}
+    ${gone.length ? `<p class="ft-r-hint">Melhorou desde ${fmtDate(previous.recorded_at)}, não apareceu mais: ${esc(gone.join(' · '))}</p>` : ''}
+    ${causes(current.results).map(t => `<p class="ft-r-hint">${esc(t)}</p>`).join('')}</div>` : '';
+
+  return `
+    <div class="report-section-title print-page-break">Teste Funcional · ${fmtDate(current.recorded_at)}</div>
+    ${s.done ? testsHtml : ''}
     ${plan.alerts.map(a => `<div class="ft-r-alert ${a.type}">${a.type === 'dor' ? '⚠️' : '↔'} ${esc(a.text)}</div>`).join('')}
+    ${comps}
     ${plan.priorities.length ? `<div class="report-block"><div class="report-section-title ft-r-sub">O que corrigir primeiro</div>${priorities}</div>` : ''}
     ${block}
     ${current.general_note ? `<p class="report-postural-general">${esc(current.general_note)}</p>` : ''}

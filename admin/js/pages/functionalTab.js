@@ -2,6 +2,7 @@
 // mobilidade/corretivos. As regras ficam em app/js/lib/functionalTest.js; aqui só tela e gravação.
 import * as FT from '../../../app/js/lib/functionalTest.js';
 import * as D from '../lib/functionalData.js';
+import * as C from '../../../app/js/lib/compensations.js';
 
 const MIGRATION_MSG = `<div class="admin-empty">Falta rodar a migração <b>0049</b> (teste funcional) no Supabase (SQL Editor) pra liberar esta aba.</div>`;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,6 +18,31 @@ export async function mountFunctionalTab(root, { clientId, clientName }) {
   const state = { results: {}, names: {}, date: today(), note: '' };
   const segment = (name, value) => [1, 2, 3].map(n => `<label class="ft-opt"><input type="radio" name="${name}" value="${n}" ${value === n ? 'checked' : ''}><span>${n}</span></label>`).join('');
 
+  const comp = () => (state.results._comp ||= { agach: [], uni: { l: [], r: [] } });
+  const chk = (attrs, on, label) => `<label class="ft-chk"><input type="checkbox" ${attrs} ${on ? 'checked' : ''}><span>${esc(label)}</span></label>`;
+  const select = (name, label, options) => `<div><div class="ft-side">${esc(label)}</div><select data-mod="${name}">${options.map(([v, t]) => `<option value="${v}" ${(state.results._comp?.[name] || '') === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
+  const squatBox = () => {
+    const c = state.results._comp || {};
+    return `<div class="ft-comp">
+      <div class="ft-comp-title">O que você viu (marque)</div>
+      ${Object.entries(C.VIEWS).map(([view, name]) => `<div class="ft-side">${name}</div><div class="ft-chks">${Object.entries(C.SQUAT).filter(([, d]) => d.view === view).map(([k, d]) => chk(`data-comp="${k}"`, c.agach?.includes(k), d.label)).join('')}</div>`).join('')}
+      <div class="ft-mods">
+        ${select('lado', 'Se o quadril foge, para qual lado?', [['', '—'], ['esquerdo', 'Esquerdo'], ['direito', 'Direito']])}
+        ${select('calco', 'Com calço no calcanhar', [['', 'Não testei'], ['melhora', 'Melhora'], ['mantem', 'Continua igual']])}
+        ${select('maos', 'Com as mãos na cintura', [['', 'Não testei'], ['melhora', 'Melhora'], ['mantem', 'Continua igual']])}
+      </div>
+    </div>`;
+  };
+  const singleCard = () => {
+    const c = state.results._comp || {};
+    return `<div class="admin-card ft-test">
+      <div class="ft-head"><div class="admin-row-name">Agachamento unilateral</div><span class="pc-badge muted">fora da nota</span></div>
+      <details class="ft-how"><summary>Como aplicar</summary><div class="admin-row-sub">Em pé, mãos na cintura, olhar num ponto à frente. Agacha numa perna até onde for confortável e volta, até 5 repetições de cada lado. Olhe de frente: joelho na linha do 2º dedo, quadril e ombros nivelados e virados para a frente.</div></details>
+      <div class="ft-sides">${[['l', 'Perna esquerda'], ['r', 'Perna direita']].map(([s, name]) => `<div><div class="ft-side">${name}</div><div class="ft-chks">${Object.entries(C.SINGLE).map(([k, d]) => chk(`data-uni="${s}" value="${k}"`, c.uni?.[s]?.includes(k), d.label)).join('')}</div></div>`).join('')}</div>
+      <label class="pc-radio ft-pain"><input type="checkbox" data-unidor ${c.uniDor ? 'checked' : ''}> Teve dor <small>(não monta corretivo para este teste: encaminhe)</small></label>
+    </div>`;
+  };
+
   const testCard = (t) => {
     const r = state.results[t.key] || {};
     const scoring = t.bilateral
@@ -30,7 +56,8 @@ export async function mountFunctionalTab(root, { clientId, clientName }) {
       </details>
       ${scoring}
       <label class="pc-radio ft-pain"><input type="checkbox" data-pain="${t.key}" ${r.pain ? 'checked' : ''}> Teve dor <small>(nota 0: não pontue o resto, encaminhe)</small></label>
-    </div>`;
+      ${t.key === 'agachamento' ? `<div id="ft-squatcomp">${squatBox()}</div>` : ''}
+    </div>${t.key === 'agachamento' ? `<div id="ft-single">${singleCard()}</div>` : ''}`;
   };
 
   root.innerHTML = `
@@ -71,16 +98,39 @@ export async function mountFunctionalTab(root, { clientId, clientName }) {
     const ids = [...new Set(plan.block.concat(plan.priorities.flatMap(p => [...p.mob, ...p.cor])).map(e => e.id))].filter(id => !state.names[id]);
     if (ids.length) { try { Object.assign(state.names, await D.loadExerciseNames(ids)); } catch (e) { console.error(e); } }
   }
-  const exLine = (e) => `<li><b>${esc(nameOf(e.id))}</b> · ${e.sets}×${esc(e.reps)}${e.tip ? `<div class="admin-row-sub">${esc(e.tip)}${e.weak ? ` <b>Lado ${e.weak} mais fraco (${esc(FT.TEST_BY_KEY[e.test].label.toLowerCase())}): comece por ele e faça +1 série.</b>` : ''}</div>` : ''}</li>`;
+  const exLine = (e) => `<li><b>${esc(nameOf(e.id))}</b> · ${e.sets}×${esc(e.reps)}${e.tip || e.note ? `<div class="admin-row-sub">${esc(e.tip || '')}${e.note ? ` <b>${esc(e.note)}</b>` : ''}</div>` : ''}</li>`;
   // avaliação salva mais recente, anterior à data que está na tela (pra mostrar a evolução)
   function previous() {
     const date = (q('#ft-date')?.value) || state.date;
     const h = history.find(x => x.recorded_at < date);
-    return h ? { date: h.recorded_at, summary: FT.summarize(h.results) } : null;
+    return h ? { date: h.recorded_at, summary: FT.summarize(h.results), results: h.results } : null;
   }
   const arrow = (d) => (d > 0 ? '↑' : d < 0 ? '↓' : '=');
+  // o que foi marcado, de onde parece vir e o que mudou desde a avaliação anterior
+  function compHtml(plan, prev) {
+    const now = C.compKeys(state.results), before = prev ? C.compKeys(prev.results) : new Map();
+    if (!now.size && !before.size) {
+      const n = plan.summary.scores.agachamento;
+      return n === 1 || n === 2 ? '<div class="admin-card"><div class="admin-row-sub">Marque no agachamento o que você viu para o corretivo sair em 4 passos, feito para aquela compensação.</div></div>' : '';
+    }
+    const gone = [...before].filter(([k]) => !now.has(k)).map(([, l]) => l), fresh = [...now].filter(([k]) => !before.has(k)).map(([, l]) => l);
+    const hyp = plan.comp.agach.map(k => `<div class="ft-prio"><b>${esc(C.SQUAT[k].label)}</b><div class="admin-row-sub">Curtos ou trabalhando demais: ${esc(C.SQUAT[k].e)}.<br>Participando pouco: ${esc(C.SQUAT[k].p)}.</div></div>`).join('');
+    const labels = C.compLabels(state.results);
+    return `<div class="admin-card"><div class="admin-row-name">Compensações</div>
+      ${before.size ? `<div class="admin-row-sub">Desde ${fmtDate(prev.date)}: ${gone.length ? `<b>sumiu</b>: ${esc(gone.join(', '))}. ` : ''}${fresh.length ? `<b>apareceu</b>: ${esc(fresh.join(', '))}.` : ''}${!gone.length && !fresh.length ? 'as mesmas.' : ''}</div>` : ''}
+      ${hyp}
+      ${labels.uni.length ? `<div class="ft-prio"><b>Unilateral</b><div class="admin-row-sub">${esc(labels.uni.join(' · '))}</div></div>` : ''}
+      ${C.causes(state.results).map(t => `<div class="ft-alert assimetria">→ ${esc(t)}</div>`).join('')}
+      ${plan.comp.agach.length > 3 ? '<div class="ft-alert assimetria">Muitas compensações de uma vez: o bloco cobre as principais. Trabalhe 4 a 6 semanas e reteste.</div>' : ''}
+      <div class="admin-row-sub">A ligação entre compensação e músculo é uma hipótese para treinar e reavaliar, não é diagnóstico.</div>
+    </div>`;
+  }
+  const kindLabel = (k) => C.PHASE_LABEL[k] || (k === 'mob' ? 'mobilidade' : 'corretivo');
+
   function planHtml(plan) {
     const { summary: s } = plan;
+    // com compensações marcadas, o agachamento é corrigido por elas: sai da lista por nota
+    const list = plan.priorities.filter(p => !(p.key === 'agachamento' && plan.comp.agach.length));
     const band = FT.BANDS[s.band];
     const prev = previous(), cmp = prev ? FT.compare(prev.summary, s) : null;
     const chips = FT.TESTS.map(t => {
@@ -96,14 +146,22 @@ export async function mountFunctionalTab(root, { clientId, clientName }) {
       <div class="ag-badges" style="margin-top:8px;">${chips}</div>
       ${plan.alerts.map(a => `<div class="ft-alert ${a.type}">${a.type === 'dor' ? '⚠️' : '↔'} ${esc(a.text)}</div>`).join('')}
     </div>
-    ${plan.priorities.length ? `<div class="admin-card"><div class="admin-row-name">O que corrigir (em ordem de prioridade)</div>
+    ${compHtml(plan, prev)}
+    ${list.length ? `<div class="admin-card"><div class="admin-row-name">O que corrigir nos 7 testes (em ordem de prioridade)</div>
       <div class="admin-row-sub">Primeiro mobilidade, depois estabilidade. Menor nota primeiro; assimetria desempata.</div>
-      ${plan.priorities.map((p, i) => `<div class="ft-prio"><div class="ag-badges"><span class="pc-badge phase">${i + 1}º</span><b>${esc(p.label)}</b><span class="pc-badge ${p.score === 1 ? 'down' : 'warn'}">nota ${p.score}</span>${p.asym ? `<span class="pc-badge warn">lado ${p.asym.weak} mais fraco</span>` : ''}</div>
+      ${list.map((p, i) => `<div class="ft-prio"><div class="ag-badges"><span class="pc-badge phase">${i + 1}º</span><b>${esc(p.label)}</b><span class="pc-badge ${p.score === 1 ? 'down' : 'warn'}">nota ${p.score}</span>${p.asym ? `<span class="pc-badge warn">lado ${p.asym.weak} mais fraco</span>` : ''}</div>
         <div class="ft-cols"><div><div class="ft-sub">Mobilidade</div><ul>${p.mob.map(exLine).join('')}</ul></div><div><div class="ft-sub">Corretivos</div><ul>${p.cor.map(exLine).join('')}</ul></div></div></div>`).join('')}
     </div>
-    <div class="admin-card"><div class="admin-row-name">Bloco para a ficha (5-8 min no início do treino)</div>
-      <div class="admin-row-sub">Reavalie depois de um bloco de trabalho (4 a 6 semanas) para ver se as notas subiram. Nota 3 nos dois lados: mantenha o treino e reteste só quando precisar.</div>
-      <ul class="ft-block">${plan.block.map(e => `<li><span class="pc-badge ${e.kind === 'mob' ? 'phase' : 'up'}">${e.kind === 'mob' ? 'mobilidade' : 'corretivo'}</span> ${esc(nameOf(e.id))} · ${e.sets}×${esc(e.reps)}</li>`).join('')}</ul></div>` : (s.complete && !s.pains.length ? '<div class="admin-empty">Todos os padrões com nota 3: não precisa de corretivo. Mantenha a rotina de aquecimento.</div>' : '')}`;
+    ` : (s.complete && !s.pains.length && !plan.steps ? '<div class="admin-empty">Todos os padrões com nota 3: não precisa de corretivo. Mantenha a rotina de aquecimento.</div>' : '')}
+    ${blockHtml(plan)}`;
+  }
+  function blockHtml(plan) {
+    if (!plan.block.length) return '';
+    return `<div class="admin-card"><div class="admin-row-name">${plan.steps ? 'Bloco em 4 passos para a ficha (cerca de 10 min no início)' : 'Bloco para a ficha (5-8 min no início do treino)'}</div>
+      <div class="admin-row-sub">Reavalie depois de um bloco de trabalho (4 a 6 semanas) para ver se as notas subiram e as compensações sumiram.</div>
+      ${plan.steps ? `<label class="pc-radio ft-pain"><input type="checkbox" data-semrolo ${state.results._comp?.semRolo ? 'checked' : ''}> Sem o passo do rolo</label>
+      <div class="admin-row-sub">Não use rolo em quem toma anticoagulante, tem trombose, flebite, osteoporose, ferida ou inflamação aguda, ou fratura em recuperação.</div>` : ''}
+      <ul class="ft-block">${plan.block.map(e => `<li><span class="pc-badge ${e.kind === 'mob' || e.kind === 'alongar' ? 'phase' : e.kind === 'soltar' ? 'muted' : e.kind === 'integrar' ? 'warn' : 'up'}">${kindLabel(e.kind)}</span> ${esc(nameOf(e.id))} · ${e.sets}×${esc(e.reps)}${e.note ? ` <b>${esc(e.note)}</b>` : ''}</li>`).join('')}</ul></div>`;
   }
 
   let currentPlan = FT.buildPlan({});
@@ -124,6 +182,11 @@ export async function mountFunctionalTab(root, { clientId, clientName }) {
     if (seg && e.target.matches('input[type="radio"]')) {
       const r = state.results[seg.dataset.key] ||= {}; r[seg.dataset.side] = Number(e.target.value);
     } else if (pain) { const r = state.results[pain.dataset.pain] ||= {}; r.pain = pain.checked; }
+    else if (e.target.dataset.comp) { const c = comp(); c.agach = (c.agach || []).filter(k => k !== e.target.dataset.comp); if (e.target.checked) c.agach.push(e.target.dataset.comp); }
+    else if (e.target.dataset.uni) { const c = comp(); c.uni ||= { l: [], r: [] }; const s = e.target.dataset.uni; c.uni[s] = (c.uni[s] || []).filter(k => k !== e.target.value); if (e.target.checked) c.uni[s].push(e.target.value); }
+    else if (e.target.dataset.mod) comp()[e.target.dataset.mod] = e.target.value;
+    else if (e.target.matches('[data-unidor]')) comp().uniDor = e.target.checked;
+    else if (e.target.matches('[data-semrolo]')) comp().semRolo = e.target.checked;
     else if (e.target.id === 'ft-date') state.date = e.target.value;
     else if (e.target.id === 'ft-ctx') return;
     else return;
@@ -132,8 +195,8 @@ export async function mountFunctionalTab(root, { clientId, clientName }) {
 
   q('#ft-save').addEventListener('click', async () => {
     const s = currentPlan.summary, btn = q('#ft-save');
-    if (!s.done) { msg('Preencha pelo menos um teste.', true); return; }
-    if (!s.complete && !confirm(`Só ${s.done} de ${FT.TESTS.length} testes preenchidos. Salvar assim mesmo? O total só aparece quando os 7 estiverem feitos.`)) return;
+    if (!s.done && !currentPlan.comp.any) { msg('Preencha pelo menos um teste ou marque uma compensação.', true); return; }
+    if (s.done && !s.complete && !confirm(`Só ${s.done} de ${FT.TESTS.length} testes preenchidos. Salvar assim mesmo? O total só aparece quando os 7 estiverem feitos.`)) return;
     btn.disabled = true;
     try {
       await D.saveAssessment({ clientId, recordedAt: q('#ft-date').value || today(), results: { ...state.results, ...(q('#ft-ctx').value.trim() ? { _contexto: q('#ft-ctx').value.trim() } : {}) }, total: s.total, note: q('#ft-note').value.trim() });
@@ -162,6 +225,7 @@ export async function mountFunctionalTab(root, { clientId, clientName }) {
       const s = FT.summarize(h.results), band = FT.BANDS[s.band];
       return `<details class="ft-hist" data-hist="${h.id}"><summary><span><b>${fmtDate(h.recorded_at)}</b> · ${s.total != null ? `${s.total}/${FT.MAX_TOTAL}` : `${s.done} de ${FT.TESTS.length} testes`}</span><span class="pc-badge ${band.cls}">${esc(band.label)}</span></summary>
         <div class="ag-badges">${FT.TESTS.map(t => `<span class="pc-badge ${s.scores[t.key] == null ? 'muted' : s.scores[t.key] === 3 ? 'up' : s.scores[t.key] <= 1 ? 'down' : 'warn'}">${esc(t.label)}: ${s.scores[t.key] ?? '—'}</span>`).join('')}</div>
+        ${(() => { const l = C.compLabels(h.results), all = [...l.agach, ...l.uni]; return all.length ? `<div class="admin-row-sub">👀 ${esc(all.join(' · '))}</div>` : ''; })()}
         ${h.results?._contexto ? `<div class="admin-row-sub">🕒 Contexto: ${esc(h.results._contexto)}</div>` : ''}
         ${h.general_note ? `<div class="admin-row-sub">💬 ${esc(h.general_note)}</div>` : ''}
         <div class="ag-actions"><button class="ag-btn" data-load="${h.id}">Abrir plano de correção</button><button class="ag-btn" data-del="${h.id}">Excluir</button></div></details>`;
@@ -186,6 +250,7 @@ export async function mountFunctionalTab(root, { clientId, clientName }) {
       for (const side of t.bilateral ? ['l', 'r'] : ['s']) root.querySelectorAll(`input[name="${t.key}-${side}"]`).forEach(i => { i.checked = Number(i.value) === r[side]; });
       const p = root.querySelector(`[data-pain="${t.key}"]`); if (p) p.checked = !!r.pain;
     }
+    q('#ft-squatcomp').innerHTML = squatBox(); q('#ft-single').innerHTML = singleCard();
     q('#ft-date').value = state.date; refresh();
   }
   renderHistory(); await refresh();
