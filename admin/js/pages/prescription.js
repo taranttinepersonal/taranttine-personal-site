@@ -1,4 +1,5 @@
 import { supabase } from '../../../app/js/supabaseClient.js';
+import { showDietToClient } from '../../../app/js/lib/diet.js';
 import {
   fetchBodyComposition, fetchAnamneseHints, calculateTargetSuggestion, bmrRange,
 } from '../../../app/js/lib/nutrition.js';
@@ -607,7 +608,9 @@ export async function renderPrescription(main, clientId, opts = {}) {
         msg.textContent = 'Não consegui enviar. Confira se o comando do banco (0025 + 0026) já foi rodado no Supabase.';
         return;
       }
-      msg.className = 'admin-msg'; msg.textContent = '✅ Plano enviado. O aluno já vê na aba Dieta do app.';
+      const shown = await showDietToClient(clientId);
+      msg.className = shown ? 'admin-msg' : 'admin-msg error';
+      msg.textContent = shown ? '✅ Plano enviado. O aluno já vê na aba Dieta do app.' : 'Plano salvo, mas não consegui liberar no app. Marque "Mostrar a dieta" na aba Dieta no app e salve.';
     } else if (id === 'rx-wa') {
       const digits = String(profile?.phone || '').replace(/\D/g, '');
       const phone = digits ? (digits.startsWith('55') ? digits : `55${digits}`) : '';

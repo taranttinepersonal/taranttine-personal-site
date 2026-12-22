@@ -17,15 +17,15 @@ export async function renderDiet(main, clientId) {
 
     <div class="admin-card">
       <p style="color:var(--muted);font-size:12px;line-height:1.6;">
-        Por padrão, nenhum cliente vê aba de nutrição — isso só aparece pra ele se você
-        ativar explicitamente abaixo. Deixe desligado até estar pronto para vender esse serviço.
+        O aluno só vê dieta com a caixa abaixo marcada. Ela vale para o cardápio (aba 5), o texto e o PDF.
+        Enviar um cardápio marca a caixa sozinho; para esconder, desmarque e salve.
       </p>
     </div>
 
     <div class="admin-card admin-form">
       <div class="toggle-row">
         <input type="checkbox" id="diet-visible" ${diet?.is_visible ? 'checked' : ''} style="width:auto;">
-        <label style="margin:0;">Mostrar aba de dieta para este cliente</label>
+        <label style="margin:0;">Mostrar a dieta para este aluno</label>
       </div>
       <label>Título</label>
       <input type="text" id="diet-title" value="${escapeHtml(diet?.title || '')}" placeholder="Ex: Plano Alimentar — Fase 1">

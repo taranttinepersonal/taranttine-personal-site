@@ -17,6 +17,7 @@ import * as D from '../lib/consultaData.js';
 import { buildDocumento, bodyHistory } from '../lib/consultaDocData.js';
 import { mountLabRequest } from './labRequest.js';
 import { renderPrescription } from './prescription.js';
+import { showDietToClient } from '../../../app/js/lib/diet.js';
 
 const APP_URL = 'https://taranttinepersonal.netlify.app/app/';
 const STAGES = [[1, 'Preparo'], [2, 'Anamnese'], [3, 'Exames'], [4, 'Avaliação'], [5, 'Cardápio'], [6, 'Entrega']];
@@ -487,6 +488,7 @@ Qualquer dúvida, me chame. 💪`;
     btn.disabled = true;
     const { error } = await supabase.from('nutrition_plans').insert({ client_id: clientId, plan: { ...p.plan, documento: p.documento } });
     if (error) { console.error(error); btn.disabled = false; return toast('Não consegui entregar. Confira a internet.'); }
+    const shown = await showDietToClient(clientId);
     const m = p.plan.meta;
     try { await saveTarget(clientId, { calories: m.kcal, protein_g: m.prot, carb_g: m.carb, fat_g: m.gord }); }
     catch (e) { console.error(e); }
@@ -495,7 +497,7 @@ Qualquer dúvida, me chame. 💪`;
     paintStepper(); paintConferencia();
     const ta = main.querySelector('#cs-text');
     if (ta) { ta.value = messageText(); syncWa(); }
-    toast('✅ Entregue no app. O paciente já vê o cardápio e o documento.');
+    toast(shown ? '✅ Entregue no app. O paciente já vê o cardápio e o documento.' : 'Cardápio salvo, mas não liberou no app. Marque "Mostrar a dieta" na aba Dieta no app.');
   }
 
   // ----- histórico -----
