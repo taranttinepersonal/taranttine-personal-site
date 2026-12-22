@@ -1153,3 +1153,10 @@
 @media (min-width: 700px) {
   .cp-card { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "head head" "menu phone"; }
 }
+
+/* Nutrição do aluno: abas numeradas em ordem (o número se ajusta quando o diário está desligado) */
+.nutri-tabs { counter-reset: nt; margin-bottom: 16px; }
+.nutri-tabs a.tab-btn { text-decoration: none; counter-increment: nt; }
+.nutri-tabs a.tab-btn::before { content: counter(nt) " · "; }
+.nutri-tabs a[hidden] { display: none; }
+@media print { .nutri-tabs { display: none; } }

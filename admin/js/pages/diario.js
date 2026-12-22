@@ -8,7 +8,7 @@ export async function renderDiaryAdmin(main, clientId) {
   main.innerHTML = `
     <div class="admin-header">
       <div class="admin-title">${esc(profile?.full_name || '')} · Diário</div>
-      <a href="#/cliente/${clientId}/nutricao" class="admin-btn">← Nutrição</a>
+      <a href="#/clientes" class="admin-btn">← Voltar</a>
     </div>
     <div id="dr-root" style="max-width:720px;"></div>`;
   mountDiario(document.getElementById('dr-root'), { clientId, mode: 'admin' });

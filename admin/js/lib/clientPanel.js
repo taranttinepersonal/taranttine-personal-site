@@ -2,16 +2,15 @@
 // Abre com dois cliques (ou dois toques) no cliente, em Clientes e em Presenciais.
 import { createPhonePreview } from './phonePreview.js';
 
+// Nutrição é um botão só: as telas dela ficam em abas lá dentro (lib/nutritionTabs.js).
 const MENU = [
-  ['consulta', 'Consulta'], ['mapa', 'Mapa'], ['carnivora', 'Carnívora'], ['dados', 'Dados'], ['treino', 'Treino'],
-  ['dieta', 'Dieta'], ['nutricao', 'Nutrição'], ['prescricao', 'Prescrição'], ['diario', '📓 Diário'],
+  ['consulta', '🍎 Nutrição'], ['dados', 'Dados'], ['treino', 'Treino'],
   ['evolucao', 'Evolução'], ['cargas', '🏋 Treinos e cargas'], ['recuperacao', '⌚ Recuperação'], ['avaliacao', 'Avaliação'], ['relatorio', 'Relatório'],
 ];
 
 // os mesmos botões na lista de clientes e no painel rápido
 export function clientMenuHtml(c) {
-  return MENU.filter(([page]) => page !== 'diario' || c.diario)
-    .map(([page, label]) => `<a class="admin-btn${page === 'consulta' ? ' primary' : ''}" href="#/cliente/${c.id}/${page}">${label}</a>`)
+  return MENU.map(([page, label]) => `<a class="admin-btn${page === 'consulta' ? ' primary' : ''}" href="#/cliente/${c.id}/${page}">${label}</a>`)
     .join('');
 }
 

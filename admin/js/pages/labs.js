@@ -9,7 +9,7 @@ export async function renderLabs(main, clientId) {
   main.innerHTML = `
     <div class="admin-header">
       <div class="admin-title">${esc(profile?.full_name || '')} · Exames</div>
-      <a href="#/cliente/${clientId}/nutricao" class="admin-btn">← Nutrição</a>
+      <a href="#/clientes" class="admin-btn">← Voltar</a>
     </div>
     ${profile?.birth_date && profile?.sexo ? '' : '<div class="admin-msg error" style="margin-bottom:12px;">Cadastre a data de nascimento e o sexo do aluno para calcular a filtração renal.</div>'}
     <div id="labs-root"></div>

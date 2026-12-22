@@ -34,6 +34,7 @@ import { renderConsulta } from './pages/consulta.js';
 import { renderMapa } from './pages/mapa.js';
 import { renderCarnivora } from './pages/carnivora.js';
 import { renderVias } from './pages/vias.js';
+import { mountNutrition } from './lib/nutritionTabs.js';
 import { renderGuia } from './pages/guia.js';
 import { renderTexto } from './pages/texto.js';
 import { enablePushNotifications, isPushConfigured, getNotificationPermission } from '../../app/js/push.js';
@@ -256,15 +257,15 @@ async function handleDynamicRoutes() {
   } else if (carnivoraMatch) {
     if (!(await requireTrainer())) return;
     const main = renderShell('/clientes');
-    renderCarnivora(main, carnivoraMatch[1]);
+    mountNutrition(main, carnivoraMatch[1], 'carnivora', renderCarnivora);
   } else if (mapaMatch) {
     if (!(await requireTrainer())) return;
     const main = renderShell('/clientes');
-    renderMapa(main, mapaMatch[1]);
+    mountNutrition(main, mapaMatch[1], 'mapa', renderMapa);
   } else if (consultaMatch) {
     if (!(await requireTrainer())) return;
     const main = renderShell('/clientes');
-    renderConsulta(main, consultaMatch[1]);
+    mountNutrition(main, consultaMatch[1], 'consulta', renderConsulta);
   } else if (presencialMatch) {
     if (!(await requireTrainer())) return;
     const main = renderShell('/presenciais');
@@ -276,7 +277,7 @@ async function handleDynamicRoutes() {
   } else if (dietaMatch) {
     if (!(await requireTrainer())) return;
     const main = renderShell('/clientes');
-    renderDiet(main, dietaMatch[1]);
+    mountNutrition(main, dietaMatch[1], 'dieta', renderDiet);
   } else if (evolucaoMatch) {
     if (!(await requireTrainer())) return;
     const main = renderShell('/clientes');
@@ -284,11 +285,11 @@ async function handleDynamicRoutes() {
   } else if (prescricaoMatch) {
     if (!(await requireTrainer())) return;
     const main = renderShell('/clientes');
-    renderPrescription(main, prescricaoMatch[1]);
+    mountNutrition(main, prescricaoMatch[1], 'prescricao', renderPrescription);
   } else if (nutricaoMatch) {
     if (!(await requireTrainer())) return;
     const main = renderShell('/clientes');
-    renderNutritionHistory(main, nutricaoMatch[1]);
+    mountNutrition(main, nutricaoMatch[1], 'nutricao', renderNutritionHistory);
   } else if (dadosMatch) {
     if (!(await requireTrainer())) return;
     const main = renderShell('/clientes');
@@ -300,11 +301,11 @@ async function handleDynamicRoutes() {
   } else if (diarioMatch) {
     if (!(await requireTrainer())) return;
     const main = renderShell('/clientes');
-    renderDiaryAdmin(main, diarioMatch[1]);
+    mountNutrition(main, diarioMatch[1], 'diario', renderDiaryAdmin);
   } else if (examesMatch) {
     if (!(await requireTrainer())) return;
     const main = renderShell('/clientes');
-    renderLabs(main, examesMatch[1]);
+    mountNutrition(main, examesMatch[1], 'exames', renderLabs);
   } else if (recuperacaoMatch) {
     if (!(await requireTrainer())) return;
     const main = renderShell('/clientes');

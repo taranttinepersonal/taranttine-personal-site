@@ -183,7 +183,7 @@ export async function renderPrescription(main, clientId, opts = {}) {
     main.innerHTML = `
       ${opts.embedded ? '' : `<div class="admin-header">
         <div class="admin-title">${esc(profile?.full_name || '')} · Prescrição</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;"><a href="#/cliente/${clientId}/consulta" class="admin-btn primary">Consulta e documento</a><a href="#/cliente/${clientId}/nutricao" class="admin-btn">← Nutrição</a></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;"><a href="#/cliente/${clientId}/consulta" class="admin-btn primary">Consulta e documento</a><a href="#/clientes" class="admin-btn">← Voltar</a></div>
       </div>
       ${renderAme()}`}
       ${screeningHtml(triagem, esc)}
