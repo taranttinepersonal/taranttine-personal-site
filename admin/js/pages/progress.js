@@ -37,7 +37,7 @@ export async function renderProgress(main, clientId) {
   main.innerHTML = `
     <div class="admin-header">
       <div class="admin-title">${escapeHtml(profile?.full_name || '')} · Evolução</div>
-      <a href="#/clientes" class="admin-btn">← Voltar</a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;"><a href="#/cliente/${clientId}/cargas" class="admin-btn primary">🏋 Relatório de treinos e cargas</a><a href="#/clientes" class="admin-btn">← Voltar</a></div>
     </div>
 
     ${weightSeries.length >= 2 ? `

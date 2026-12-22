@@ -33,7 +33,7 @@ export const CAMINHOS = [
       ['voce', 'Montar a ficha', 'Clientes → Treino.', '#/clientes'],
       ['aluno', 'Check-in semanal', 'Para quem tem consultoria liberada.'],
       ['voce', 'Ler e ajustar', 'Check-ins e Evolução.', '#/checkins'],
-      ['voce', 'Mostrar o resultado', 'Clientes → Relatório → Gerar e Salvar PDF.', '#/clientes'],
+      ['voce', 'Mostrar o resultado', 'Clientes → Treinos e cargas (cargas mês a mês) e Relatório (avaliações).', '#/clientes'],
     ],
   },
   {
@@ -67,6 +67,9 @@ export const AULAS = [
     { id: 'presenciais', titulo: 'Presenciais', rota: '#/presenciais', para: 'A ficha e a progressão de quem treina com você.',
       passos: ['Marque quem é presencial.', 'Dois cliques no cartão: o menu do aluno e a prévia de celular do treino. A prévia também aparece em "Abrir painel".', 'Defina a semana do ciclo para aparecerem as metas de carga e repetições.', '"Trocar aparelho" pode valer só hoje ou ficar na ficha.'],
       caso: ['O aparelho está ocupado. Troco sem mexer na ficha?', 'Sim: "Trocar aparelho" com "Só hoje".'] },
+    { id: 'cargas', titulo: 'Treinos e cargas', rota: '#/clientes', para: 'O relatório de cargas de qualquer aluno, a qualquer momento.',
+      passos: ['Clientes → dois cliques no nome → "Treinos e cargas" (também há um botão em Evolução e em Relatório).', 'Ele soma todas as fichas, atual e antigas: um valor por exercício, por treino e por mês (a maior carga do mês).', 'Escolha o período e toque em "Gerar PDF". O histórico completo continua guardado.'],
+      caso: ['Troquei a ficha do aluno. Perdi as cargas antigas?', 'Não. O relatório busca também as fichas anteriores.'] },
   ] },
   { grupo: 'Consultoria e nutrição', itens: [
     { id: 'consulta', titulo: 'Consulta', rota: '#/clientes', para: 'A consulta inteira em 6 etapas, com um documento no fim.',

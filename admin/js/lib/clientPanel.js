@@ -5,7 +5,7 @@ import { createPhonePreview } from './phonePreview.js';
 const MENU = [
   ['consulta', 'Consulta'], ['mapa', 'Mapa'], ['carnivora', 'Carnívora'], ['dados', 'Dados'], ['treino', 'Treino'],
   ['dieta', 'Dieta'], ['nutricao', 'Nutrição'], ['prescricao', 'Prescrição'], ['diario', '📓 Diário'],
-  ['evolucao', 'Evolução'], ['avaliacao', 'Avaliação'], ['relatorio', 'Relatório'],
+  ['evolucao', 'Evolução'], ['cargas', '🏋 Treinos e cargas'], ['avaliacao', 'Avaliação'], ['relatorio', 'Relatório'],
 ];
 
 // os mesmos botões na lista de clientes e no painel rápido

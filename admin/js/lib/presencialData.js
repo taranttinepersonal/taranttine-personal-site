@@ -164,18 +164,69 @@ export async function loadPresencialOverview() {
   return { cards, others };
 }
 
+// Todas as linhas de uma consulta (o PostgREST corta em 1.000).
+async function todas(query) {
+  const rows = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await query().range(from, from + PAGE - 1);
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < PAGE) return rows;
+  }
+}
+// Consulta "coluna em (ids)" em lotes, para a URL não estourar.
+async function porIds(ids, query) {
+  const rows = [];
+  for (let i = 0; i < ids.length; i += 150) rows.push(...await todas(() => query(ids.slice(i, i + 150))));
+  return rows;
+}
+
+// Histórico de carga do aluno inteiro: ficha atual, fichas anteriores e exercícios que já saíram.
+// Com a migração 0057 o registro guarda o próprio exercício e treino, e sobrevive à exclusão na ficha.
+export async function loadCargaHistory(clientId) {
+  const logs = await todas(() => supabase.from('load_history').select('*').eq('client_id', clientId).order('logged_on').order('id'));
+  if (!logs.length) return [];
+  const programs = await todas(() => supabase.from('workout_programs').select('id').eq('client_id', clientId).order('id'));
+  const days = await porIds(programs.map(p => p.id), (ids) => supabase.from('workout_days').select('id, program_id, label, title').in('program_id', ids).order('id'));
+  const rows = await porIds(days.map(d => d.id), (ids) => supabase.from('workout_exercises').select('id, workout_day_id, exercise_id, extra_day_id').in('workout_day_id', ids).order('id'));
+  const signals = await porIds(programs.map(p => p.id), (ids) => supabase.from('weekly_signals').select('program_id, week_no, deload_aplicado').in('program_id', ids).order('program_id').order('week_no'));
+  const dayById = Object.fromEntries(days.map(d => [d.id, d]));
+  const rowById = Object.fromEntries(rows.map(r => [r.id, r]));
+  const deload = new Set(signals.filter(x => x.deload_aplicado).map(x => `${x.program_id}|${x.week_no}`));
+
+  const itens = logs.map(l => {
+    const row = rowById[l.workout_exercise_id];
+    let day = dayById[row?.extra_day_id || row?.workout_day_id];
+    const programId = day?.program_id;
+    const exerciseId = l.substitute_exercise_id || l.exercise_id || row?.exercise_id;
+    // exercício arquivado numa troca: usa o treino onde o mesmo exercício ainda aparece, se houver
+    if (day?.label === 'ARQ') day = dayById[rows.find(r => r.exercise_id === exerciseId && dayById[r.workout_day_id]?.label !== 'ARQ')?.workout_day_id];
+    return {
+      exerciseId, date: l.logged_on, load: l.load_value, estimated: !!l.estimated,
+      dayLabel: l.day_label || day?.label || '', dayTitle: l.day_title || (l.day_label ? '' : day?.title) || '',
+      deload: l.week_no != null && deload.has(`${programId}|${l.week_no}`),
+    };
+  }).filter(x => x.exerciseId);
+
+  const exs = await porIds([...new Set(itens.map(x => x.exerciseId))], (ids) => supabase.from('exercises').select('id, name, muscle_groups(name)').in('id', ids).order('id'));
+  const exById = Object.fromEntries(exs.map(e => [e.id, e]));
+  return itens.map(x => ({ ...x, name: exById[x.exerciseId]?.name || 'Exercício', muscle: exById[x.exerciseId]?.muscle_groups?.name || '' }));
+}
+
 // Dados extras do relatório de evolução (contato, composição corporal). Falha de uma
 // tabela não derruba o relatório: a seção correspondente só não aparece.
 export async function loadEvolutionExtras(clientId) {
-  const [prof, progress, skin] = await Promise.all([
+  const [prof, progress, skin, cargas] = await Promise.all([
     supabase.from('profiles').select('phone, birth_date').eq('id', clientId).single(),
     supabase.from('progress_entries').select('recorded_at, weight_kg, body_fat_pct, measurements').eq('client_id', clientId).order('recorded_at'),
     supabase.from('skinfold_assessments').select('*').eq('client_id', clientId).order('recorded_at'),
+    loadCargaHistory(clientId),
   ]);
   return {
     phone: prof.data?.phone || '',
     birthDate: prof.data?.birth_date || null,
     progress: progress.data || [],
     skinfolds: skin.data || [],
+    cargas,
   };
 }

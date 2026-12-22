@@ -4,6 +4,7 @@
 // tela (iframe no painel) e pro PDF (impressão → "Salvar como PDF").
 import { parseNum, fmt, weeklyVolume, bandFor, volumeStatus, LEVEL_BANDS } from './progression.js';
 import { sumSkinfolds, calcBodyFat } from './skinfold.js';
+import { monthlySummary, exerciseSeries, monthLabel } from './loadSummary.js';
 
 // Explicações pro cliente, em linguagem simples. Fases personalizadas sem texto próprio
 // caem num texto genérico montado com o RIR e o volume da fase.
@@ -54,31 +55,20 @@ function ageAt(birthDate, onIso) {
 
 // ---------- modelo ----------
 
-// d = resultado de loadPresencialClient(); extras = { phone, birthDate, sexo, progress[], skinfolds[] }
+// d = resultado de loadPresencialClient(); extras = { phone, birthDate, sexo, progress[], skinfolds[], cargas[] }
+// extras.cargas traz o histórico de todas as fichas (atual e antigas): o relatório não depende da ficha do dia.
 export function buildEvolution(d, extras = {}, { period = 'inicio', comment = '', today = todayLocal() } = {}) {
   const cutoff = period === 'inicio' ? null : addDays(today, -7 * Number(period));
   const inWindow = (iso) => !cutoff || String(iso).slice(0, 10) >= cutoff;
+  const cargas = (extras.cargas || []).filter(l => inWindow(l.date));
 
   // sessões: dias distintos com lançamento
-  const dates = [...new Set(d.logs.filter(l => inWindow(l.logged_on)).map(l => l.logged_on))].sort();
+  const dates = [...new Set(cargas.map(l => l.date))].sort();
   const sessoes = dates.length;
-  const estimadas = d.logs.filter(l => inWindow(l.logged_on) && l.estimated).length;
+  const estimadas = cargas.filter(l => l.estimated).length;
   const span = dates.length ? Math.max(1, Math.ceil((dayDiff(dates[0], dates[dates.length - 1]) + 1) / 7)) : 0;
 
-  // evolução de carga por exercício (semanas de deload aplicado não entram: queda planejada)
-  const exercicios = [];
-  for (const day of d.days) {
-    for (const ex of day.exercises) {
-      const pts = ex.history
-        .filter(l => inWindow(l.logged_on) && (l.week_no == null || !d.deloadWeeks.has(l.week_no)))
-        .map(l => ({ date: l.logged_on, value: parseNum(l.load_value) }))
-        .filter(p => p.value != null && p.value > 0)
-        .sort((a, b) => a.date.localeCompare(b.date));
-      if (pts.length < 2) continue;
-      const de = pts[0].value, para = pts[pts.length - 1].value;
-      exercicios.push({ nome: ex.name, grupo: ex.muscle, dia: day.label, points: pts, sessoes: pts.length, de, para, pct: (para - de) / de * 100 });
-    }
-  }
+  const exercicios = exerciseSeries(cargas);
   const evoluiram = exercicios.filter(e => e.pct > 0).length;
   const destaques = exercicios.filter(e => e.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, 3);
   const graficos = [...exercicios].sort((a, b) => b.sessoes - a.sessoes || b.pct - a.pct).slice(0, 6);
@@ -89,12 +79,12 @@ export function buildEvolution(d, extras = {}, { period = 'inicio', comment = ''
     .map(v => { const band = levelKey ? bandFor(levelKey, v.muscle) : null; return { ...v, band, status: volumeStatus(v.sets, band) }; });
 
   return {
-    cliente: { nome: d.profile.full_name, programa: d.program.title || '', nivel: levelKey ? LEVEL_BANDS[levelKey].label : '' },
+    cliente: { nome: d.profile.full_name, programa: d.program?.title || '', nivel: levelKey ? LEVEL_BANDS[levelKey].label : '' },
     emitido_em: today,
     periodo: { chave: String(period), rotulo: PERIODS[period] || PERIODS.inicio, inicio: dates[0] || null, fim: dates[dates.length - 1] || null },
     fase: phaseModel(d),
     numeros: { sessoes, porSemana: span ? sessoes / span : 0, avaliados: exercicios.length, evoluiram, estimadas },
-    destaques, graficos, exercicios, volume,
+    destaques, graficos, volume, mensal: monthlySummary(cargas),
     composicao: composition(extras, cutoff),
     comentario: String(comment || '').trim(),
     profissional: 'Personal Trainer · Padel Coach',
@@ -106,7 +96,7 @@ function phaseModel(d) {
   if (!info) return null;
   const next = d.phases[info.index + 1] || null;
   return {
-    label: info.phase.label, semana: info.week, total: d.program.total_weeks, mesociclo: info.mesociclo,
+    label: info.phase.label, semana: info.week, total: d.program?.total_weeks, mesociclo: info.mesociclo,
     rir: info.phase.rir, volume: info.phase.volume, texto: phaseText(info.phase), isDeload: !!info.phase.isDeload,
     proxima: next ? { label: next.label, emSemanas: info.weeksLeft + 1, rir: next.rir, texto: phaseText(next) } : null,
   };
@@ -196,10 +186,12 @@ export function evolutionHtml(m, logoUrl) {
   const charts = m.graficos.length ? `<div class="charts">${m.graficos.map(e => `<div class="chart"><div class="ct"><b>${esc(e.nome)}</b><span class="${e.pct > 0 ? 'up' : e.pct < 0 ? 'dn' : ''}">${pctTxt(e.pct)}</span></div>
     ${chartSvg(e.points)}<div class="cx"><span>${fmtShort(e.points[0].date)} · ${num(e.de)} kg</span><span>${fmtShort(e.points[e.points.length - 1].date)} · ${num(e.para)} kg</span></div></div>`).join('')}</div>` : '';
 
-  const table = m.exercicios.length ? `<section class="meal${m.exercicios.length <= 14 ? ' keep' : ''}"><div class="mh"><h3>Evolução de carga · todos os exercícios</h3><span class="mac">início → atual</span></div>
-    <table><thead><tr><th>Exercício</th><th>Início</th><th>Atual</th><th>Evolução</th></tr></thead><tbody>
-    ${m.exercicios.map(e => `<tr><td>${esc(e.nome)}<div class="sc">${esc(e.grupo || '')} · ${e.sessoes} registros</div></td><td class="q">${num(e.de)} kg</td><td class="q">${num(e.para)} kg</td><td class="q ${e.pct > 0 ? 'up' : e.pct < 0 ? 'dn' : ''}">${pctTxt(e.pct)}</td></tr>`).join('')}
-    </tbody></table></section>` : '';
+  const mm = m.mensal;
+  const cel = (c) => !c ? '<span class="sc">—</span>' : `${c.value != null ? num(c.value) : esc(c.text)}${c.estimated ? '*' : ''}`;
+  const table = mm.treinos.map(t => `<section class="meal${t.rows.length <= 14 ? ' keep' : ''}"><div class="mh"><h3>${t.label ? `Treino ${esc(t.label)}${t.title ? ` · ${esc(t.title)}` : ''}` : 'Exercícios de fichas anteriores'}</h3><span class="mac">kg por mês</span></div>
+    <div class="scroll"><table class="mensal"><thead><tr><th>Exercício</th>${mm.hasStart ? '<th>Início</th>' : ''}${mm.months.map(k => `<th>${monthLabel(k)}</th>`).join('')}<th>Evolução</th></tr></thead><tbody>
+    ${t.rows.map(r => `<tr><td>${esc(r.name)}<div class="sc">${esc(r.muscle || '')}</div></td>${mm.hasStart ? `<td class="q">${cel(r.first)}</td>` : ''}${mm.months.map(k => `<td class="q">${cel(r.cells[k])}</td>`).join('')}<td class="q ${r.pct > 0 ? 'up' : r.pct < 0 ? 'dn' : ''}">${r.pct == null ? '—' : pctTxt(r.pct)}</td></tr>`).join('')}
+    </tbody></table></div></section>`).join('');
 
   const vmax = Math.max(...m.volume.map(v => Math.max(v.sets, v.band?.max || 0)), 1) * 1.1;
   const pc = (x) => Math.min(100, x / vmax * 100);
@@ -217,7 +209,7 @@ export function evolutionHtml(m, logoUrl) {
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relatório de evolução · ${esc(m.cliente.nome)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-@page{size:A4;margin:14mm 14mm 18mm;@bottom-left{content:'Taranttine Personal · Acompanhamento presencial';font-family:Inter,Arial,sans-serif;font-size:7.5pt;color:#8a877f}@bottom-right{content:'Página ' counter(page) ' de ' counter(pages);font-family:Inter,Arial,sans-serif;font-size:7.5pt;color:#b8924a}}
+@page{size:A4;margin:14mm 14mm 18mm;@bottom-left{content:'Taranttine Personal · Acompanhamento de treino';font-family:Inter,Arial,sans-serif;font-size:7.5pt;color:#8a877f}@bottom-right{content:'Página ' counter(page) ' de ' counter(pages);font-family:Inter,Arial,sans-serif;font-size:7.5pt;color:#b8924a}}
 :root{--ink:#17171a;--chumbo:#2b2b30;--muted:#6f6c66;--line:#e3e0da;--soft:#f6f4f0;--gold:#b8924a;--gold2:#d8b56e;--up:#2f7d57;--dn:#b04a3f}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Inter,Arial,sans-serif;color:var(--ink);font-size:10.5pt;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff}
@@ -254,6 +246,7 @@ body{font-family:Inter,Arial,sans-serif;color:var(--ink);font-size:10.5pt;line-h
 table{width:100%;border-collapse:collapse}
 th{text-align:left;font-size:8pt;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;padding:7px 14px 4px;border-bottom:1px solid var(--line)}
 td{padding:6px 14px;border-bottom:1px solid #f0ede7;vertical-align:top}td.q{font-weight:700;white-space:nowrap;width:92px}
+.scroll{overflow-x:auto}.mensal th,.mensal td{padding-left:8px;padding-right:8px}.mensal td.q,.mensal th+th{width:54px;text-align:right}.mensal td:first-child,.mensal th:first-child{padding-left:14px}
 tr{break-inside:avoid}tr:last-child td{border-bottom:0}
 .sc{font-size:8pt;color:var(--muted);font-weight:400}
 .orient{break-inside:avoid;margin-top:16px;border:1px solid var(--line);border-radius:6px;padding:12px 14px}
@@ -281,8 +274,10 @@ tr{break-inside:avoid}tr:last-child td{border-bottom:0}
 ${como}
 ${empty ? `<div class="empty">Ainda não há treinos registrados neste período. Assim que os treinos forem lançados, a evolução de carga aparece aqui.</div>` : `
 <div class="sec">Evolução de carga <small>${esc(m.periodo.rotulo.toLowerCase())}</small></div>
-${n.estimadas ? `<p class="note" style="margin:-4px 0 10px">Inclui ${n.estimadas} registro${n.estimadas === 1 ? '' : 's'} de carga importado${n.estimadas === 1 ? '' : 's'} da planilha anterior, com datas aproximadas.</p>` : ''}
-${m.exercicios.length ? `${destaques}${charts}${table}<p class="note" style="margin:-4px 0 10px">Semanas de deload não entram na comparação: a carga menor é planejada.</p>` : `<div class="empty">São necessários pelo menos 2 registros de carga por exercício pra mostrar a evolução.</div>`}`}
+${destaques}${charts}
+<div class="sec">Treinos e cargas, mês a mês <small>a maior carga de cada mês</small></div>
+${table}
+<p class="note" style="margin:-4px 0 10px">${n.estimadas ? '* Carga importada da planilha anterior ou de partida (estimada). ' : ''}Destaques e gráficos pedem 2 treinos registrados e não contam semanas de deload. O banco guarda todos os registros.</p>`}
 ${vol}
 ${comp}
 ${prox}

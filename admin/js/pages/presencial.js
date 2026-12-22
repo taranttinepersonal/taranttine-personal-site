@@ -210,7 +210,7 @@ export async function renderPresencial(main, clientId) {
 
     if (t.dataset.tab) {
       ui.tab = t.dataset.tab; paint();
-      if (ui.tab === 'apresentacao' && !ui.extras) { ui.extras = await loadEvolutionExtras(clientId); paint(); }
+      if (ui.tab === 'apresentacao') { ui.extras = await loadEvolutionExtras(clientId); paint(); }
       if (ui.tab === 'rotacao' && !ui.rot.archived) {
         try { ui.rot.archived = await loadArchivedExerciseIds(clientId); } catch (e) { console.error(e); ui.rot.archived = new Set(); }
         paint();

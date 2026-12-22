@@ -193,6 +193,7 @@ export async function renderReport(main, clientId) {
       <div class="admin-title">${escapeHtml(profile?.full_name || '')} · Relatório de Avaliação</div>
       <div style="display:flex;gap:8px;">
         <a href="#/clientes" class="admin-btn">← Voltar</a>
+        <a href="#/cliente/${clientId}/cargas" class="admin-btn">🏋 Treinos e cargas</a>
         <button class="admin-btn" id="report-print">🖨️ Imprimir</button>
         <button class="admin-btn primary" id="report-save-pdf">💾 Gerar e Salvar PDF</button>
       </div>
