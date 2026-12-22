@@ -79,6 +79,8 @@
 .load-input { width: 100%; background: var(--black3); border: 1.5px solid var(--border2); border-radius: 8px; padding: 8px; text-align: center; color: var(--green); font-weight: 700; font-size: 14px; margin-top: 10px; }
 .load-input::placeholder { color: var(--faint); font-weight: 400; }
 .load-input:focus { outline: none; border-color: var(--green); }
+/* No iPhone o campo de data tem largura própria e saía para fora do cartão */
+input[type="date"].load-input { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; }
 .ex-tip { font-size: 11px; color: var(--muted); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border2); font-style: italic; line-height: 1.4; }
 .history-box { font-size: 11px; color: var(--green); margin-top: 8px; display: none; line-height: 1.4; }
 .history-box.has-data { display: block; }

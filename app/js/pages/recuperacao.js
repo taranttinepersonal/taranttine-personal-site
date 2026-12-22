@@ -1,7 +1,7 @@
 // Recuperação no app do aluno: o que o relógio mostrou de manhã ou depois do treino.
 import { signOut } from '../auth.js';
-import { KINDS, logSummary, activityLink } from '../lib/recoveryStats.js';
-import { recoveryFormHtml, readRecoveryForm, pickEffort } from '../lib/recoveryForm.js';
+import { KINDS, logSummary } from '../lib/recoveryStats.js';
+import { recoveryFormHtml, readRecoveryForm, pickEffort, pasteLink, useLink, wireLinkField } from '../lib/recoveryForm.js';
 import {
   fetchRecoveryLogs, saveRecoveryLog, deleteRecoveryLog,
   fetchRecoveryConsent, acceptRecoveryConsent, isMissingRecovery,
@@ -93,25 +93,13 @@ export async function renderRecovery(session) {
     const form = root.querySelector('#rc-form');
     // link que chegou pelo "Compartilhar" do celular (Android com o app instalado)
     const shared = kind === 'treino' && sessionStorage.getItem('treino-link');
-    if (shared) {
-      form.querySelector('#rc-link').value = shared;
-      form.querySelector('#rc-msg').textContent = '✅ Link recebido. Marque o esforço e envie.';
-    }
+    if (shared) useLink(form, shared);
+    wireLinkField(form);
     form.addEventListener('click', async (ev) => {
       const k = ev.target.closest('[data-rc-kind]');
       if (k) { kind = k.dataset.rcKind; paint(); return; }
       if (pickEffort(form, ev.target)) return;
-      if (ev.target.closest('[data-rc-paste]')) {
-        const box = form.querySelector('#rc-link'), msg = form.querySelector('#rc-msg');
-        try {
-          const link = activityLink(await navigator.clipboard.readText());
-          if (link) { box.value = link; msg.textContent = '✅ Link colado. Agora marque o esforço e envie.'; }
-          else msg.textContent = 'Não achei o link na área de transferência. No app do relógio, compartilhe o treino e copie.';
-        } catch {
-          box.focus(); msg.textContent = 'Toque e segure no campo abaixo e escolha "Colar".';
-        }
-        return;
-      }
+      if (ev.target.closest('[data-rc-paste]')) { await pasteLink(form); return; }
       if (ev.target.id !== 'rc-save') return;
       const msg = form.querySelector('#rc-msg');
       const { payload, error } = readRecoveryForm(form, kind);

@@ -1,28 +1,80 @@
 // Formulário da Recuperação, igual no app e no painel. Só mudam as classes de estilo.
-import { FIELDS, KINDS, todayIso, activityLink } from './recoveryStats.js';
+import { FIELDS, KINDS, BORG, todayIso, activityLink } from './recoveryStats.js';
 
 const APP = { card: 'ex-card', title: 'ex-name', label: 'form-label', input: 'load-input', button: 'send-btn', tab: 'logout-link', msg: 'login-message' };
 
 // O aluno só cola o link e dá o esforço. Os outros números do treino são para o treinador (full).
 const fieldsFor = (kind, full) => (kind === 'treino' && !full ? FIELDS.treino.filter(f => f.key === 'rpe') : FIELDS[kind]);
 
-// Esforço em um toque (só no app do aluno).
-const effortHtml = (css) => `<div style="margin-top:4px;"><label class="${css.label}">Quão pesado foi? (0 leve, 10 máximo)</label>
-  <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;">${Array.from({ length: 11 }, (_, i) => `<button type="button" data-rc-rpe="${i}" style="padding:10px 0;border-radius:8px;border:1.5px solid var(--border2);background:var(--black3);color:var(--text);font-weight:700;font-size:14px;cursor:pointer;">${i}</button>`).join('')}</div>
+// Esforço em um toque (só no app do aluno), na escala de Borg.
+const borgColor = (i) => (i <= 3 ? '#4cc38a' : i <= 6 ? '#e0b94a' : i <= 8 ? '#e8863a' : '#e5484d');
+const effortHtml = (css) => `<div style="margin-top:12px;"><label class="${css.label}">Quão pesado foi o treino todo? (escala de Borg)</label>
+  <div style="display:flex;flex-direction:column;gap:5px;">${BORG.map((label, i) => `<button type="button" data-rc-rpe="${i}" aria-pressed="false" style="display:flex;align-items:center;gap:12px;text-align:left;padding:6px 10px;border-radius:8px;border:1.5px solid var(--border2);background:var(--black3);color:var(--text);font-size:14px;cursor:pointer;"><b style="flex:0 0 30px;padding:3px 0;border-radius:6px;background:${borgColor(i)};color:#000;text-align:center;">${i}</b><span>${label}</span></button>`).join('')}</div>
   <input type="hidden" id="rc-rpe"></div>`;
 
-// Marca o número tocado. Devolve true quando o clique era no esforço.
+// Marca a linha tocada. Devolve true quando o clique era no esforço.
 export function pickEffort(root, target) {
   const chip = target.closest('[data-rc-rpe]');
   if (!chip) return false;
   root.querySelector('#rc-rpe').value = chip.dataset.rcRpe;
   root.querySelectorAll('[data-rc-rpe]').forEach(b => {
     const on = b === chip;
-    b.style.background = on ? 'var(--green)' : 'var(--black3)';
-    b.style.color = on ? '#000' : 'var(--text)';
+    b.style.borderColor = on ? 'var(--green)' : 'var(--border2)';
+    b.style.background = on ? 'rgba(0,184,148,.22)' : 'var(--black3)';
+    b.style.fontWeight = on ? '700' : '400';
     b.setAttribute('aria-pressed', on);
   });
   return true;
+}
+
+// --- Link do treino ---
+// O "Compartilhar" do relógio manda uma frase e o endereço. O campo fica só com o endereço, com um ✅.
+const linkNote = (root, text, ok) => {
+  const el = root.querySelector('#rc-link-note');
+  if (el) { el.textContent = text; el.style.color = ok ? 'var(--green)' : '#e0b94a'; }
+};
+export function useLink(root, text) {
+  const link = activityLink(text);
+  if (!link) return false;
+  root.querySelector('#rc-link').value = link;
+  linkNote(root, '✅ Link reconhecido. Agora marque o esforço e toque em Enviar.', true);
+  return true;
+}
+const NO_ADDRESS = 'Veio só a frase, sem o endereço do treino. Copie a parte que começa com https e cole aqui.';
+
+// Botão "Colar": lê tudo que foi copiado, porque o endereço pode vir separado da frase.
+async function clipboardText() {
+  if (!navigator.clipboard.read) return navigator.clipboard.readText();
+  const parts = [];
+  for (const item of await navigator.clipboard.read()) {
+    for (const type of ['text/uri-list', 'text/plain']) {
+      if (item.types.includes(type)) parts.push(await (await item.getType(type)).text());
+    }
+  }
+  return parts.join('\n');
+}
+export async function pasteLink(root) {
+  try {
+    if (!useLink(root, await clipboardText())) linkNote(root, NO_ADDRESS);
+  } catch {
+    root.querySelector('#rc-link').focus();
+    linkNote(root, 'Toque no balão "Colar" que aparece na tela. Se não aparecer, segure o dedo no campo e escolha "Colar".');
+  }
+}
+
+// Colar direto no campo (segurando o dedo) também limpa e confirma.
+export function wireLinkField(root) {
+  const box = root.querySelector('#rc-link');
+  if (!box) return;
+  box.addEventListener('paste', (ev) => {
+    const data = ev.clipboardData;
+    if (data && useLink(root, `${data.getData('text/uri-list')}\n${data.getData('text/plain')}`)) ev.preventDefault();
+  });
+  box.addEventListener('input', (ev) => {
+    const pasted = ev.inputType === 'insertFromPaste' || /\s/.test(box.value.trim());
+    if (pasted && !useLink(root, box.value)) linkNote(root, NO_ADDRESS);
+    if (!box.value) linkNote(root, '');
+  });
 }
 
 export function recoveryFormHtml(kind, css = APP, { full = false, date = todayIso() } = {}) {
@@ -37,7 +89,8 @@ export function recoveryFormHtml(kind, css = APP, { full = false, date = todayIs
     <label class="${css.label}">Dia</label>${inp(`type="date" id="rc-date" value="${date}" max="${todayIso()}"`)}
     ${kind === 'treino' ? `<label class="${css.label}" style="margin-top:12px;">Link do treino</label>
       ${full ? '' : `<button type="button" class="${css.button}" data-rc-paste style="margin:0 0 8px;">📋 Colar o link do treino</button>`}
-      ${inp('type="text" id="rc-link" autocomplete="off" placeholder="O link aparece aqui"')}` : ''}
+      <textarea class="${css.input}" id="rc-link" rows="2" autocomplete="off" placeholder="O link aparece aqui" style="margin:0;resize:none;font-family:inherit;line-height:1.4;word-break:break-all;"></textarea>
+      <div id="rc-link-note" aria-live="polite" style="font-size:12.5px;line-height:1.45;margin-top:6px;"></div>` : ''}
     ${kind === 'treino' && !full ? effortHtml(css) : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">${fieldsFor(kind, full).map(field).join('')}</div>`}
     <label class="${css.label}" style="margin-top:12px;">Observação (opcional)</label>${inp('type="text" id="rc-note" maxlength="300"')}
     <button type="button" class="${css.button}" id="rc-save" style="margin-top:14px;">Enviar</button>
@@ -70,7 +123,7 @@ export function readRecoveryForm(root, kind, { full = false } = {}) {
   const link = val('#rc-link');
   if (link) {
     payload.activity_url = activityLink(link);
-    if (!payload.activity_url) return { error: 'Não achei o link. Compartilhe o treino de novo e cole aqui (Garmin, Strava, Polar, Coros ou Suunto).' };
+    if (!payload.activity_url) return { error: 'Não achei o endereço do treino. Cole a parte que começa com https (Garmin, Strava, Polar, Coros ou Suunto).' };
     filled++;
   }
   if (!filled && !note) return { error: kind === 'treino' ? 'Cole o link do treino ou marque o esforço.' : 'Preencha pelo menos um número.' };

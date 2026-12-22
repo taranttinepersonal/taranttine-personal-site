@@ -50,9 +50,11 @@ export function fmtValue(key, v) {
   if (key === 'sleep_hours') return hm(v);
   return String(Math.round(Number(v) * 10) / 10).replace('.', ',');
 }
+// Escala de Borg de 0 a 10 (CR-10, na versão usada para o treino inteiro).
+export const BORG = ['Repouso', 'Muito, muito leve', 'Leve', 'Moderado', 'Um pouco pesado', 'Pesado', 'Pesado +', 'Muito pesado', 'Muito pesado +', 'Quase máximo', 'Máximo'];
 export function logSummary(log) {
   return FIELDS[log.kind].filter(f => has(log[f.key]))
-    .map(f => `${f.label} ${fmtValue(f.key, log[f.key])}${f.key === 'duration_min' ? ' min' : ''}`).join(' · ');
+    .map(f => `${f.label} ${fmtValue(f.key, log[f.key])}${f.key === 'duration_min' ? ' min' : ''}${f.key === 'rpe' && BORG[log.rpe] ? ` (${BORG[log.rpe].toLowerCase()})` : ''}`).join(' · ');
 }
 
 // Sinal para olhar: as 3 últimas manhãs (até 7 dias atrás) contra as 4 semanas anteriores.
@@ -87,7 +89,7 @@ const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out
 const ROWS = [
   ['manha', 'sleep_hours', 'Sono por noite'], ['manha', 'sleep_score', 'Nota do sono'], ['manha', 'hrv', 'VFC (ms)'],
   ['manha', 'body_battery', 'Body Battery'], ['manha', 'resting_hr', 'FC de repouso'],
-  ['treino', 'duration_min', 'Duração do treino (min)'], ['treino', 'avg_hr', 'FC média no treino'], ['treino', 'rpe', 'Esforço (0 a 10)'],
+  ['treino', 'duration_min', 'Duração do treino (min)'], ['treino', 'avg_hr', 'FC média no treino'], ['treino', 'rpe', 'Esforço, Borg (0 a 10)'],
 ];
 // Média de cada item por mês (últimos 6). null quando não há nenhum registro.
 export function recoveryMonthly(logs) {
