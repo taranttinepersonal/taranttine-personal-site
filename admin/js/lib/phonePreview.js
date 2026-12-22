@@ -18,25 +18,30 @@ const SHELL = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
 <style>${FICHA_CSS}</style></head><body><div id="pv"><div class="pv-msg">Carregando o treino...</div></div></body></html>`;
 
 // always: sempre aberta, sem botão de ocultar (painel rápido do cliente)
-export function createPhonePreview(host, clientId, { always = false } = {}) {
+// custom: a mesma moldura para outra tela do aluno: { shell, paint(document), caption, toggle, title }
+export function createPhonePreview(host, clientId, { always = false, custom = null } = {}) {
   const wide = window.matchMedia('(min-width: 1000px)');
   // tela grande: aberta (a menos que ele tenha ocultado); celular: abre pelo botão
   let open = always || (wide.matches ? localStorage.getItem(STORE) !== '1' : false);
-  let dayId = null, html = null, seq = 0, frame = null;
+  let dayId = null, html = null, seq = 0, frame = null, ready = false;
 
   host.innerHTML = `
     <button type="button" class="admin-btn pc-pv-toggle"></button>
     <div class="pc-pv">
       <div class="pc-pv-phone">
-        <div class="pc-pv-screen"><iframe title="Ficha de treino do cliente" width="${SCREEN_W}" height="${SCREEN_H}"></iframe></div>
+        <div class="pc-pv-screen"><iframe title="${custom?.title || 'Ficha de treino do cliente'}" width="${SCREEN_W}" height="${SCREEN_H}"></iframe></div>
       </div>
-      <div class="pc-pv-caption">Ficha de Treino</div>
+      <div class="pc-pv-caption">${custom?.caption || 'Ficha de Treino'}</div>
     </div>`;
   const toggle = host.querySelector('.pc-pv-toggle');
   const box = host.querySelector('.pc-pv');
   frame = host.querySelector('iframe');
-  frame.addEventListener('load', () => { wire(); draw(); });
-  frame.srcdoc = SHELL;
+  frame.addEventListener('load', () => {
+    ready = true;
+    if (custom) { if (open) load(); return; }
+    wire(); draw();
+  });
+  frame.srcdoc = custom?.shell || SHELL;
 
   const doc = () => frame.contentDocument;
 
@@ -67,6 +72,7 @@ export function createPhonePreview(host, clientId, { always = false } = {}) {
   function showDay(id) { dayId = id; activate(id); }
 
   async function load() {
+    if (custom) { if (ready) await custom.paint(doc()); return; }
     const mine = ++seq;
     let out;
     try {
@@ -89,7 +95,7 @@ export function createPhonePreview(host, clientId, { always = false } = {}) {
 
   function paintState() {
     box.hidden = !open;
-    toggle.textContent = open ? 'Ocultar prévia' : '📱 Ver ficha no celular';
+    toggle.textContent = open ? 'Ocultar prévia' : (custom?.toggle || '📱 Ver ficha no celular');
     toggle.hidden = always;
   }
 

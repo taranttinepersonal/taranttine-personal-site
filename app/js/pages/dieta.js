@@ -11,24 +11,7 @@ export async function renderDiet(session) {
   const clientId = session.user.id;
   const diet = await fetchVisibleDiet(clientId);
 
-  root.innerHTML = `
-    <div class="hero">
-      <div class="brand-name font-display">Taranttine</div>
-      <div class="brand-sub">Personal</div>
-      <h1 class="font-display" style="font-size:22px;text-transform:uppercase;color:var(--white);margin-top:10px;">🍎 ${diet?.kind === 'plan' ? 'Seu plano' : 'Dieta'}</h1>
-    </div>
-    <div class="top-bar">
-      <button class="logout-link" id="nav-treino">🏋 Treino</button>
-      <button class="logout-link" id="nav-anamnese" style="margin-left:12px;">📋 Anamnese</button>
-      <button class="logout-link" id="nav-progresso" style="margin-left:12px;">📈 Evolução</button>
-      <button class="logout-link" id="nav-indicacao" style="margin-left:12px;">🎁 Indicação</button>
-      <button class="logout-link" id="nav-nutricao" style="margin-left:12px;">🍽 Nutrição</button>
-      <button class="logout-link" id="logout-btn" style="margin-left:12px;">Sair</button>
-    </div>
-    <div class="main" id="diet-main">
-      ${!diet ? '<div class="loading-state">Nenhum plano alimentar disponível ainda.</div>' : diet.kind === 'legacy' ? renderDietCard(diet) : ''}
-    </div>
-  `;
+  root.innerHTML = dietScreenHtml(diet);
 
   document.getElementById('logout-btn').addEventListener('click', () => signOut());
   document.getElementById('nav-treino').addEventListener('click', () => { window.location.hash = '/treino'; });
@@ -54,6 +37,28 @@ export async function renderDiet(session) {
   }
 }
 
+// A tela de dieta (topo e botões). O painel usa a mesma para a prévia em celular.
+export function dietScreenHtml(diet) {
+  return `
+    <div class="hero">
+      <div class="brand-name font-display">Taranttine</div>
+      <div class="brand-sub">Personal</div>
+      <h1 class="font-display" style="font-size:22px;text-transform:uppercase;color:var(--white);margin-top:10px;">🍎 ${diet?.kind === 'plan' ? 'Seu plano' : 'Dieta'}</h1>
+    </div>
+    <div class="top-bar">
+      <button class="logout-link" id="nav-treino">🏋 Treino</button>
+      <button class="logout-link" id="nav-anamnese" style="margin-left:12px;">📋 Anamnese</button>
+      <button class="logout-link" id="nav-progresso" style="margin-left:12px;">📈 Evolução</button>
+      <button class="logout-link" id="nav-indicacao" style="margin-left:12px;">🎁 Indicação</button>
+      <button class="logout-link" id="nav-nutricao" style="margin-left:12px;">🍽 Nutrição</button>
+      <button class="logout-link" id="logout-btn" style="margin-left:12px;">Sair</button>
+    </div>
+    <div class="main" id="diet-main">
+      ${!diet ? '<div class="loading-state">Nenhum plano alimentar disponível ainda.</div>' : diet.kind === 'legacy' ? dietCardHtml(diet) : ''}
+    </div>
+  `;
+}
+
 // ---- Plano estruturado (tela futurista) ----
 
 function todayISO() {
@@ -73,12 +78,13 @@ function minutesOf(hhmm) {
   return h * 60 + (m || 0);
 }
 
-async function renderPlan(host, clientId, plan, session) {
+// preview (painel): abre refeições e trocas, mas não registra nada nem guarda nada neste computador.
+export async function renderPlan(host, clientId, plan, session, { preview = false } = {}) {
   const day = todayISO();
   const swapsKey = `plano-trocas-${clientId}-${day}`;
   const doneKey = `plano-feitas-${clientId}-${day}`;
-  let swaps = load(swapsKey, {});
-  let done = load(doneKey, []);
+  let swaps = preview ? {} : load(swapsKey, {});
+  let done = preview ? [] : load(doneKey, []);
   let openMeal = null;
   let entries = await fetchEntriesForDate(clientId, day);
 
@@ -178,14 +184,15 @@ async function renderPlan(host, clientId, plan, session) {
   host.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (preview && (b.dataset.doc != null || b.dataset.eat != null)) return;
     if (b.dataset.doc != null) return openDoc(plan);
-    if (b.dataset.open != null) { openMeal = Number(b.dataset.open); render(); window.scrollTo(0, 0); return; }
+    if (b.dataset.open != null) { openMeal = Number(b.dataset.open); render(); host.ownerDocument.defaultView.scrollTo(0, 0); return; }
     if (b.dataset.back != null) { openMeal = null; render(); return; }
     if (b.dataset.swap) {
       const [mi, ii, oi] = b.dataset.swap.split(':');
       swaps[mi] = swaps[mi] || {};
       if (oi === '') delete swaps[mi][ii]; else swaps[mi][ii] = Number(oi);
-      store(swapsKey, swaps);
+      if (!preview) store(swapsKey, swaps);
       render();
       return;
     }
@@ -266,7 +273,7 @@ function fmtDate(iso) {
 
 // ---- Plano antigo (texto/PDF) ----
 
-function renderDietCard(diet) {
+export function dietCardHtml(diet) {
   return `
     <div class="ex-card">
       ${diet.title ? `<div class="ex-name" style="font-size:18px;margin-bottom:10px;">${esc(diet.title)}</div>` : ''}

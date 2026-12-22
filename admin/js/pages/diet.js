@@ -1,4 +1,5 @@
 import { supabase } from '../../../app/js/supabaseClient.js';
+import { createDietPreview } from '../lib/dietPreview.js';
 
 export async function renderDiet(main, clientId) {
   main.innerHTML = `<div class="admin-empty">Carregando...</div>`;
@@ -6,7 +7,9 @@ export async function renderDiet(main, clientId) {
   const { data: profile } = await supabase.from('profiles').select('full_name').eq('id', clientId).single();
   const { data: diet } = await supabase.from('diet_plans').select('*').eq('client_id', clientId).maybeSingle();
 
+  main.closest('.admin-shell')?.classList.add('wide', 'with-phone');
   main.innerHTML = `
+    <div class="pc-split"><div class="pc-split-body">
     <div class="admin-header">
       <div class="admin-title">${escapeHtml(profile?.full_name || '')} · Dieta</div>
       <a href="#/clientes" class="admin-btn">← Voltar</a>
@@ -34,7 +37,24 @@ export async function renderDiet(main, clientId) {
       <button class="admin-btn primary" id="diet-save" style="margin-top:12px;">Salvar</button>
       <div class="admin-msg" id="diet-msg"></div>
     </div>
+    </div><aside class="pc-side"></aside></div>
   `;
+
+  // o aviso fica acima do formulário e explica o que o aluno está vendo
+  const note = document.createElement('p');
+  note.className = 'admin-row-sub';
+  note.style.cssText = 'margin:0 0 12px;line-height:1.5;';
+  main.querySelector('.admin-form').before(note);
+  let savedUrl = diet?.content_url || null;
+  const draft = () => ({
+    title: document.getElementById('diet-title').value.trim(),
+    content_text: document.getElementById('diet-content').value.trim(),
+    content_url: document.getElementById('diet-pdf').files[0]?.name || savedUrl,
+    is_visible: document.getElementById('diet-visible').checked,
+  });
+  const preview = createDietPreview(main.querySelector('.pc-side'), clientId, draft, (text) => { note.textContent = `📱 ${text}`; });
+  main.querySelector('.admin-form').addEventListener('input', () => preview.refresh());
+  main.querySelector('.admin-form').addEventListener('change', () => preview.refresh());
 
   document.getElementById('diet-save').addEventListener('click', async () => {
     const msg = document.getElementById('diet-msg');
@@ -67,6 +87,7 @@ export async function renderDiet(main, clientId) {
     };
     const { error } = await supabase.from('diet_plans').upsert(payload, { onConflict: 'client_id' });
     saveBtn.disabled = false;
+    if (!error) savedUrl = contentUrl;
     msg.textContent = error ? 'Erro ao salvar: ' + error.message : 'Salvo.';
     msg.classList.toggle('error', !!error);
   });

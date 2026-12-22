@@ -81,7 +81,7 @@ export const AULAS = [
     { id: 'consulta', titulo: 'Consulta', rota: '#/clientes', para: 'A consulta inteira em 6 etapas, com um documento no fim.',
       passos: ['Preparo: liberar a consultoria e conferir o termo de dados.', 'Anamnese, Exames e Avaliação alimentam o cardápio sozinhos.', 'Entrega: a lista de conferência mostra o que falta antes de gerar o documento.'],
       caso: ['O paciente não respondeu a anamnese em casa. E agora?', 'Preencha na etapa Anamnese durante a consulta. Confira no Preparo se a consultoria está liberada.'] },
-    { id: 'prescricao', titulo: 'Prescrição e Dieta', rota: '#/clientes', para: 'Cardápio calculado (aba Cardápio) ou plano simples em texto e arquivo (aba Dieta no app).',
+    { id: 'prescricao', titulo: 'Prescrição e Dieta', rota: '#/clientes', para: 'Cardápio calculado (aba Cardápio) ou plano simples em texto e arquivo (aba Dieta no app, que mostra ao lado o celular do aluno).',
       passos: ['O Cardápio usa o peso e a gordura mais recentes.', 'Alergias e alimentos recusados ficam de fora.', 'Os modelos de refeição vêm da Biblioteca.'],
       caso: ['O cardápio saiu fora da meta. O que faço?', 'Troque o modelo da refeição que destoa, ou toque em "Remontar automaticamente".'] },
     { id: 'mapa', titulo: 'Mapa, Carnívora e Vias', rota: '#/vias', para: 'Entender o que os números do paciente querem dizer.',
