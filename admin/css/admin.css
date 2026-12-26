@@ -1171,3 +1171,44 @@
 .nutri-tabs a.tab-btn::before { content: counter(nt) " · "; }
 .nutri-tabs a[hidden] { display: none; }
 @media print { .nutri-tabs { display: none; } }
+
+/* teste de força (aba da avaliação, janela de medição e relatório) */
+.st-custom { display: flex; gap: 8px; margin-top: 8px; }
+.st-custom input { flex: 1; min-width: 0; background: var(--black3); border: 1px solid var(--border2); border-radius: 10px; color: var(--white); padding: 10px; font: inherit; font-size: 16px; }
+.st-side { min-width: 0; }
+.st-tries { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.st-try { width: 100%; min-width: 0; height: 44px; text-align: center; background: var(--black3); border: 1px solid var(--border2); border-radius: 10px; color: var(--white); font: 700 16px 'Inter', sans-serif; padding: 0 2px; }
+.st-try::placeholder { color: var(--muted); font-weight: 400; font-size: 13px; }
+.st-try:focus-visible, .st-setup input:focus-visible, .st-custom input:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+.st-try.bad { border-color: #ff5c5c; color: #ff8a8a; }
+.st-measure { width: 100%; margin-top: 6px; min-height: 40px; }
+.st-measure[hidden] { display: none; }
+.st-setup { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+.st-setup label { font-size: 12px; color: var(--muted); }
+.st-setup input { display: block; width: 100%; margin-top: 4px; background: var(--black3); border: 1px solid var(--border2); border-radius: 10px; color: var(--white); padding: 9px; font: inherit; font-size: 16px; }
+.st-read { font-size: 13.5px; line-height: 1.6; color: var(--text); }
+.st-read:empty { display: none; }
+.st-read .pc-badge.down { color: #ff8a8a; border-color: rgba(255,92,92,.5); background: rgba(255,92,92,.08); }
+.st-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.st-up { color: #5ccf9b; font-weight: 700; } .st-down { color: #ff8a8a; font-weight: 700; } .st-same { color: var(--muted); }
+.st-curve { margin-top: 8px; background: var(--black3); border-radius: 10px; padding: 8px; }
+.st-ends { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; margin-top: 6px; }
+.st-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.82); display: flex; align-items: center; justify-content: center; padding: 14px; overflow: auto; }
+.st-panel { width: min(620px, 100%); background: var(--black2); border: 1px solid var(--border2); border-radius: 16px; padding: 18px; }
+.st-status { min-height: 44px; margin-top: 10px; font-size: 16px; font-weight: 600; color: var(--white); }
+.st-big { text-align: center; font: 900 92px/1 'Barlow Condensed', sans-serif; color: var(--green); font-variant-numeric: tabular-nums; }
+.st-big small { font-size: 26px; color: var(--muted); margin-left: 8px; }
+.st-canvas { width: 100%; height: auto; display: block; margin: 10px 0; background: var(--black3); border-radius: 10px; }
+.st-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.st-stats small { display: block; font-size: 11.5px; color: var(--muted); }
+.st-stats p { grid-column: 1 / -1; font-size: 12px; color: var(--muted); line-height: 1.45; }
+.st-buttons { margin-top: 14px; } .st-buttons .admin-btn { flex: 1; min-height: 46px; }
+.st-r-card { padding: 8px 0 12px; border-bottom: 1px solid var(--report-border); break-inside: avoid; page-break-inside: avoid; }
+.st-r-line { display: grid; grid-template-columns: 90px 1fr 76px 118px; gap: 10px; align-items: center; margin-top: 6px; font-size: 12.5px; color: var(--report-text); }
+.st-r-line b { text-align: right; } .st-r-line small { color: var(--report-muted); }
+.st-r-track { height: 12px; border-radius: 6px; background: var(--report-border); overflow: hidden; } .st-r-track div { height: 100%; border-radius: 6px; }
+.st-r-curve { max-width: 420px; margin-top: 8px; }
+@media screen and (max-width: 560px) {
+  .st-r-line { grid-template-columns: 72px 1fr auto; } .st-r-line small { grid-column: 2 / -1; margin-top: -4px; }
+  .st-big { font-size: 76px; }
+}

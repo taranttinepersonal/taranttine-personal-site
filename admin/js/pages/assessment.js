@@ -8,6 +8,7 @@ import { fetchEntries, saveEntry, uploadPhoto, MEASUREMENT_FIELDS } from '../../
 import { buildRadarChart } from '../../../app/js/lib/chart.js';
 import { detectLandmarks, computeMetrics, drawAnnotated, describeMetrics, suggestChecklist } from '../../../app/js/lib/posture.js';
 import { mountFunctionalTab } from './functionalTab.js';
+import { mountStrengthTab } from './strengthTab.js';
 
 const TECNICA_EXERCICIOS = [
   { key: 'supino', label: 'Supino (empurrar)' },
@@ -105,6 +106,7 @@ export async function renderAssessment(main, clientId) {
       <button class="tab-btn" data-tab="bioimpedancia">Bioimpedância</button>
       <button class="tab-btn" data-tab="nivel">Nível de Treinamento</button>
       <button class="tab-btn" data-tab="funcional">Teste Funcional</button>
+      <button class="tab-btn" data-tab="forca">Força</button>
     </div>
 
     <div class="tab-content active" id="tab-anamnese">
@@ -457,6 +459,7 @@ export async function renderAssessment(main, clientId) {
     </div>
 
     <div class="tab-content" id="tab-funcional"></div>
+    <div class="tab-content" id="tab-forca"></div>
   `;
 
   // tabs
@@ -475,6 +478,13 @@ export async function renderAssessment(main, clientId) {
     if (functionalMounted) return;
     functionalMounted = true;
     mountFunctionalTab(document.getElementById('tab-funcional'), { clientId, clientName: profile?.full_name });
+  });
+  let strengthMounted = false;
+  main.querySelector('[data-tab="forca"]').addEventListener('click', () => {
+    if (strengthMounted) return;
+    strengthMounted = true;
+    const weightKg = (measurementHistory || []).find(h => h.weight_kg)?.weight_kg ?? null;
+    mountStrengthTab(document.getElementById('tab-forca'), { clientId, clientName: profile?.full_name, age, sexo: profile?.sexo, weightKg });
   });
 
   // dobras — live preview

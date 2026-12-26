@@ -11,6 +11,7 @@ import { QUESTIONS as CK_QUESTIONS, fetchCheckins } from '../../../app/js/lib/ch
 import { comparability } from '../../../app/js/lib/assessmentPrep.js';
 import { buildPlan } from '../../../app/js/lib/functionalTest.js';
 import { buildFunctionalReport } from '../../../app/js/lib/functionalReport.js';
+import { buildStrengthReport } from '../../../app/js/lib/strengthReport.js';
 
 const BIOIMPEDANCE_FIELDS = [
   { key: 'peso', label: 'Peso', unit: 'kg' },
@@ -93,6 +94,11 @@ export async function renderReport(main, clientId) {
     }
   }
   const functionalHtml = buildFunctionalReport({ current: functionalCurrent, previous: functionalRows?.[1] || null, names: functionalNames, esc: escapeHtml, fmtDate: formatDate });
+
+  // Teste de força: mesma tolerância (sem a migração 0060, a seção só não aparece)
+  const { data: strengthRows } = await supabase.from('strength_assessments').select('*')
+    .eq('client_id', clientId).order('recorded_at', { ascending: false }).order('created_at', { ascending: false });
+  const strengthHtml = buildStrengthReport({ history: strengthRows || [], age: calcAge(profile?.birth_date), sexo: profile?.sexo, esc: escapeHtml, fmtDate: formatDate });
 
   const photosWithUrls = await Promise.all((photos || []).map(async (p) => {
     const { data: signed } = await supabase.storage.from('progress-photos').createSignedUrl(p.storage_path, 3600);
@@ -185,7 +191,7 @@ export async function renderReport(main, clientId) {
   `;
 
   // data do cabeçalho: a avaliação mais recente que entra no relatório
-  const reportDate = [latest, skinfoldCurrent, bioCurrent, posturalLatest, levelCurrent, functionalCurrent]
+  const reportDate = [latest, skinfoldCurrent, bioCurrent, posturalLatest, levelCurrent, functionalCurrent, strengthRows?.[0]]
     .map(x => x?.recorded_at).filter(Boolean).sort().pop() || new Date().toISOString().slice(0, 10);
 
   main.innerHTML = `
@@ -330,6 +336,8 @@ export async function renderReport(main, clientId) {
       ` : ''}
 
       ${functionalHtml}
+
+      ${strengthHtml}
 
       <div class="report-footer">Taranttine Personal · taranttinepersonal.netlify.app</div>
     </div>
