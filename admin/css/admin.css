@@ -1212,3 +1212,17 @@
   .st-r-line { grid-template-columns: 72px 1fr auto; } .st-r-line small { grid-column: 2 / -1; margin-top: -4px; }
   .st-big { font-size: 76px; }
 }
+.st-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.admin-form .st-mode { margin: 0; cursor: pointer; text-transform: none; letter-spacing: 0; }
+.st-mode input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.st-mode span { display: block; height: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border2); background: var(--black3); }
+.st-mode b { display: block; font-size: 15px; color: var(--text); } .st-mode small { font-size: 12px; color: var(--muted); }
+.st-mode input:checked + span { border-color: var(--green); background: rgba(0,184,148,.12); } .st-mode input:checked + span b { color: var(--green); }
+.st-mode input:focus-visible + span { outline: 2px solid var(--green); outline-offset: 2px; }
+[data-only][hidden] { display: none !important; }
+.st-free { display: flex; gap: 6px; } .st-num { flex: 1; min-width: 0; text-align: center; }
+.st-num small { display: block; margin-top: 3px; font-size: 11.5px; color: var(--muted); }
+.st-clock { width: 100%; margin-top: 6px; min-height: 44px; font-variant-numeric: tabular-nums; } .st-clock.on { background: var(--green); color: #08110e; font-weight: 700; }
+.st-setup.one { grid-template-columns: 1fr; }
+.st-setup select, .st-custom select { display: block; width: 100%; margin-top: 4px; background: var(--black3); border: 1px solid var(--border2); border-radius: 10px; color: var(--white); padding: 9px; font: inherit; font-size: 16px; }
+.st-custom select { width: auto; margin-top: 0; }

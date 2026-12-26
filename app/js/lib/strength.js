@@ -1,9 +1,21 @@
-// Teste de força com dinamômetro: lista de testes e contas (puro, sem tela e sem banco).
-// Valores em kgf. Cada lado guarda até 3 tentativas; vale a melhor.
+// Teste de força: lista de testes e contas (puro, sem tela e sem banco). Dois modos:
+//  - 'livre': o que a academia já tem. Uma medida por lado: carga × repetições (vira carga máxima estimada), repetições ou segundos.
+//  - 'dina': dinamômetro, em kgf. Cada lado guarda até 3 tentativas; vale a melhor.
+// Nos dois, l/r/b são listas com o valor que se compara; no modo de carga, sets guarda o que foi digitado.
+import { estimateOneRM } from './trainingLevel.js';
 
 export const MAX_ATTEMPTS = 3;
 export const MAX_KGF = 500;
 const G = 9.80665;
+
+export const UNITS = {
+  kgf: { short: 'kgf', max: MAX_KGF },
+  load: { short: 'kg', max: 500 },
+  reps: { short: 'reps', max: 200, minDiff: 3 },   // 1 ou 2 repetições de diferença é variação do dia
+  sec: { short: 's', max: 900, minDiff: 6 },
+};
+export const MAX_LOAD_REPS = 30;
+export const GOOD_REPS = 12; // acima disso a estimativa da carga máxima perde precisão
 
 export const GROUPS = { perna: 'Joelho e quadril', ombro: 'Ombro e costas', geral: 'Força geral' };
 
@@ -32,23 +44,62 @@ export const TESTS = [
   { key: 'preensao', group: 'geral', label: 'Preensão palmar', bilateral: true, angle: 90,
     setup: 'Sentado, cotovelo a 90° sem apoio, punho reto. Precisa do dinamômetro de mão: o sensor de tração não mede este teste.' },
 ];
-const BY_KEY = Object.fromEntries(TESTS.map(t => [t.key, t]));
+export const FREE_GROUPS = { carga: 'Máquina ou halter (carga e repetições)', corpo: 'Peso do corpo (repetições)', tempo: 'Cronômetro (segundos)' };
+export const FREE_TESTS = [
+  { key: 'livre_extensora', group: 'carga', unit: 'load', label: 'Cadeira extensora, uma perna', bilateral: true,
+    setup: 'Encosto e rolo na mesma regulagem para as duas pernas. Estende o joelho em 2 segundos, sem tranco, e volta em 2 segundos.',
+    care: 'Quem piora sentado ou tem dor na frente do joelho: carga leve, e pare se doer.' },
+  { key: 'livre_flexora', group: 'carga', unit: 'load', label: 'Cadeira ou mesa flexora, uma perna', bilateral: true,
+    setup: 'Mesma máquina e regulagem para as duas pernas. Dobra o joelho em 2 segundos e volta em 2 segundos, sem tirar o quadril do apoio.' },
+  { key: 'livre_remada', group: 'carga', unit: 'load', label: 'Remada com halter, um braço', bilateral: true,
+    setup: 'Joelho e mão apoiados no banco, coluna reta. Puxa o halter até a costela e desce até estender o braço, sem girar o tronco.',
+    care: 'Quem piora curvado: troque por remada na máquina com o peito apoiado e anote isso na regulagem.' },
+  { key: 'livre_desenvolvimento', group: 'carga', unit: 'load', label: 'Desenvolvimento com halter, um braço', bilateral: true,
+    setup: 'Sentado com encosto. Halter da altura da orelha até estender o braço, sem inclinar o tronco.',
+    care: 'Com dor no ombro, não faça este teste.' },
+  { key: 'livre_panturrilha', group: 'corpo', unit: 'reps', label: 'Panturrilha em pé, uma perna', bilateral: true,
+    setup: 'Descalço, dedos na parede só para equilíbrio, joelho estendido. Sobe até o máximo e desce. Uma repetição a cada 2 segundos. Termina quando não sobe mais até a altura inicial.' },
+  { key: 'livre_ponte', group: 'corpo', unit: 'reps', label: 'Ponte de quadril, uma perna', bilateral: true,
+    setup: 'Deitado de costas, um pé no chão com o joelho a 90°, a outra perna estendida. Sobe até alinhar tronco e coxa. Termina quando o quadril cai de lado ou não sobe mais.' },
+  { key: 'livre_flexao', group: 'corpo', unit: 'reps', label: 'Flexão de braço', bilateral: false,
+    setup: 'Corpo reto da cabeça ao calcanhar. Desce até o cotovelo chegar a 90°. Se for com os joelhos no chão, anote na variação e repita igual no próximo teste.' },
+  { key: 'livre_sentar', group: 'corpo', unit: 'reps', timer: 30, label: 'Sentar e levantar em 30 segundos', bilateral: false,
+    setup: 'Cadeira firme encostada na parede, braços cruzados no peito. Conta cada vez que fica totalmente em pé, durante 30 segundos.' },
+  { key: 'livre_prancha', group: 'tempo', unit: 'sec', label: 'Prancha', bilateral: false,
+    setup: 'Antebraços no chão, corpo reto. O tempo para quando o quadril sobe ou cai pela segunda vez.' },
+  { key: 'livre_prancha_lateral', group: 'tempo', unit: 'sec', label: 'Prancha lateral', bilateral: true,
+    setup: 'Apoio no antebraço, pés juntos, corpo em linha. O lado é o do braço apoiado. O tempo para quando o quadril desce.',
+    care: 'Com dor no ombro de apoio, não faça desse lado.' },
+];
+const BY_KEY = Object.fromEntries([...TESTS, ...FREE_TESTS].map(t => [t.key, t]));
+export const isFree = (key) => /^(livre|y)_/.test(key);
 
 const slug = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
-export const customKey = (name) => `x_${slug(name)}`;
+// o tipo de medida entra na chave: "agachamento" em carga e em repetições são testes diferentes
+export const customKey = (name, unit = 'kgf') => (slug(name) ? (unit === 'kgf' ? 'x_' : `y_${unit}_`) + slug(name) : null);
 // o teste criado por ele guarda o nome dentro do resultado
 export function testInfo(key, result = {}) {
-  return BY_KEY[key] || { key, label: result.name || key.replace(/^x_/, '').replace(/_/g, ' '), bilateral: true, custom: true, setup: 'Teste seu: anote a montagem na observação para repetir igual da próxima vez.' };
+  const known = BY_KEY[key];
+  if (known) return known.unit ? known : { ...known, unit: 'kgf' };
+  const unit = key.match(/^y_(load|reps|sec)_/)?.[1] || 'kgf';
+  return { key, unit, label: result.name || key.replace(/^(x|y_[a-z]+)_/, '').replace(/_/g, ' '), bilateral: true, custom: true, setup: 'Teste seu: anote a montagem na observação para repetir igual da próxima vez.' };
 }
-export const orderKeys = (tests) => { const pos = (k) => { const i = TESTS.findIndex(t => t.key === k); return i < 0 ? 99 : i; }; return Object.keys(tests || {}).sort((a, b) => pos(a) - pos(b) || a.localeCompare(b)); };
+export const orderKeys = (tests) => { const all = [...FREE_TESTS, ...TESTS], pos = (k) => { const i = all.findIndex(t => t.key === k); return i < 0 ? 99 : i; }; return Object.keys(tests || {}).sort((a, b) => pos(a) - pos(b) || a.localeCompare(b)); };
 export const sidesOf = (info) => (info.bilateral ? ['l', 'r'] : ['b']);
 export const SIDE_LABEL = { l: 'Esquerdo', r: 'Direito', b: 'Os dois juntos' };
 
-// aceita "42,5" e "42.5"; fora da faixa vira null
-export function parseKgf(v) {
+// aceita "42,5" e "42.5"; fora da faixa vira null. Repetições só inteiras
+export function parseValue(v, unit = 'kgf', max = UNITS[unit].max) {
   if (v == null || v === '') return null;
   const n = Number(String(v).trim().replace(',', '.'));
-  return Number.isFinite(n) && n > 0 && n <= MAX_KGF ? Math.round(n * 10) / 10 : null;
+  if (!Number.isFinite(n) || n <= 0 || n > max || (unit === 'reps' && !Number.isInteger(n))) return null;
+  return Math.round(n * 10) / 10;
+}
+export const parseKgf = (v) => parseValue(v, 'kgf');
+// carga máxima estimada (Epley) contando as repetições que ainda sobraram
+export function estimatedMax(set, rir = 0) {
+  if (!set?.kg || !set?.reps) return null;
+  return Math.round(estimateOneRM(set.kg, set.reps + (Number(rir) || 0)) * 10) / 10;
 }
 const valid = (list) => (list || []).map(Number).filter(n => Number.isFinite(n) && n > 0);
 export const best = (list) => { const v = valid(list); return v.length ? Math.max(...v) : null; };
@@ -67,9 +118,9 @@ export function asymmetry(l, r) {
 }
 // Faixas de leitura, por convenção. A revisão de Parkinson et al. (2021) mostra que o corte de 10-15%
 // tem pouca base: serve para acompanhar o aluno, não para classificar risco.
-export function asymmetryLevel(pct) {
+export function asymmetryLevel(pct, unit = 'kgf', diff = Infinity) {
   if (pct == null) return null;
-  if (pct < 10) return { cls: 'up', label: 'lados parecidos' };
+  if (pct < 10 || diff < (UNITS[unit].minDiff || 0)) return { cls: 'up', label: 'lados parecidos' };
   if (pct < 15) return { cls: 'warn', label: 'diferença para acompanhar' };
   return { cls: 'down', label: 'diferença grande' };
 }
@@ -79,10 +130,10 @@ export function summarizeTest(key, r = {}, weightKg = null) {
   const info = testInfo(key, r), sides = {};
   for (const s of sidesOf(info)) {
     const b = best(r[s]);
-    sides[s] = { best: b, spread: spread(r[s]), perKg: b && weightKg ? b / weightKg : null, torque: torqueNm(b, r.arm) };
+    sides[s] = { best: b, spread: spread(r[s]), set: r.sets?.[s] || null, perKg: b && weightKg && ['kgf', 'load'].includes(info.unit) ? b / weightKg : null, torque: info.unit === 'kgf' ? torqueNm(b, r.arm) : null };
   }
   const asym = info.bilateral && !r.pain ? asymmetry(sides.l.best, sides.r.best) : null;
-  return { key, info, sides, asym, level: asym ? asymmetryLevel(asym.pct) : null, pain: !!r.pain, done: Object.values(sides).some(s => s.best) };
+  return { key, info, sides, asym, level: asym ? asymmetryLevel(asym.pct, info.unit, Math.abs(sides.l.best - sides.r.best)) : null, pain: !!r.pain, done: Object.values(sides).some(s => s.best) };
 }
 
 export function summarize(results, weightKg = null) {
@@ -107,11 +158,12 @@ export function compareTest(key, cur, prev) {
   const info = testInfo(key, cur), sides = {};
   for (const s of sidesOf(info)) {
     const a = best(prev[s]), b = best(cur[s]);
-    if (a && b) { const pct = (b - a) / a * 100; sides[s] = { prev: a, pct, real: Math.abs(pct) >= CHANGE_LIMIT }; }
+    if (a && b) { const pct = (b - a) / a * 100; sides[s] = { prev: a, pct, real: Math.abs(pct) >= CHANGE_LIMIT && Math.abs(b - a) >= (UNITS[info.unit].minDiff || 0) }; }
   }
   if (!Object.keys(sides).length) return null;
   const diff = (x, y, tol) => x != null && y != null && Math.abs(x - y) > tol;
-  return { sides, sameSetup: !diff(cur.angle, prev.angle, 5) && !diff(cur.arm, prev.arm, 1) };
+  const text = (x) => slug(x || '');
+  return { sides, sameSetup: !diff(cur.angle, prev.angle, 5) && !diff(cur.arm, prev.arm, 1) && !(text(cur.setup) && text(prev.setup) && text(cur.setup) !== text(prev.setup)) };
 }
 // o registro mais recente ANTES dele que tenha o mesmo teste (history: do mais novo para o mais antigo)
 export function previousOf(history, key, beforeDate, ignoreId = null) {
@@ -177,5 +229,12 @@ export function curveSvg(curves, { w = 600, h = 150 } = {}) {
   const x = (t) => 8 + (t - t0) / ((t1 - t0) || 1) * (w - 16), y = (f) => h - 8 - f / top * (h - 20);
   return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block" role="img" aria-label="Curva de força"><line x1="8" x2="${w - 8}" y1="${h - 8}" y2="${h - 8}" stroke="#999" stroke-width="1" opacity=".5"/>${list.map(([s, c]) => `<polyline fill="none" stroke="${COLORS[s] || COLORS.r}" stroke-width="2.5" stroke-linejoin="round" points="${c.map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ')}"/>`).join('')}</svg>`;
 }
+
+// textos usados na tela, no histórico e no relatório
+export const valueText = (unit, v) => `${fmt(v)} ${UNITS[unit].short}`;
+export const setText = (set) => (set?.kg && set?.reps ? `${fmt(set.kg)} kg × ${set.reps}` : '');
+// a partir de quanto a mudança conta, em palavras
+export const noiseText = (unit) => (unit === 'reps' ? 'Até 2 repetições de diferença pode ser só variação do dia.' : unit === 'sec' ? 'Até 5 segundos de diferença pode ser só variação do dia.' : `Mudança menor que ${CHANGE_LIMIT}% pode ser só variação da medida.`);
+export const weakText = (unit) => (unit === 'reps' || unit === 'sec' ? 'abaixo' : 'mais fraco');
 
 export const fmt = (n, d = 1) => (n == null ? '—' : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: d }));
