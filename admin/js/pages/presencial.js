@@ -592,6 +592,7 @@ function exerciseRow(ex, ui, d, isExtra = false, mv = { up: false, down: false }
       ${techHint(tech, ui)}
       ${sub ? `<div class="pc-ex-why muted">Carga e reps de hoje não entram na progressão de ${esc(ex.name)} (aparelho diferente).</div>` : ''}
       <div class="pc-ex-tools">
+        ${ex.rest === 0 ? '' : `<button type="button" class="pc-rest" data-rest-start="${esc(ex.rest || '')}" data-rest-label="${esc(ex.name)}">⏱ Descanso${ex.rest ? ` ${ex.rest} s` : ''}</button>`}
         <span class="pc-move"><button class="pc-mv" data-move="up:${ex.id}" ${mv.up ? '' : 'disabled'} title="Subir na ordem do treino">↑</button><button class="pc-mv" data-move="down:${ex.id}" ${mv.down ? '' : 'disabled'} title="Descer na ordem do treino">↓</button></span>
         ${isExtra ? `<button class="pc-link" data-extra-del="${ex.id}">Remover exercício extra</button>` : `<button class="pc-link" data-sub-open="${ex.id}">Trocar aparelho</button>`}
       </div>

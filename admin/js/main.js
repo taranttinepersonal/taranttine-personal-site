@@ -1,5 +1,6 @@
 import { route, setNotFound, startRouter, navigate } from '../../app/js/router.js';
 import { getSession, getProfile, onAuthStateChange, signOut } from '../../app/js/auth.js';
+import { mountRestTimer } from './lib/restTimer.js';
 import { renderLogin } from '../../app/js/pages/login.js';
 import { renderClients } from './pages/clients.js';
 import { renderNewClient } from './pages/newClient.js';
@@ -90,6 +91,7 @@ function renderShell(activePath, contentHtmlOrRenderer) {
       }
     });
   }
+  mountRestTimer(); // fica fora de #app-root: continua contando ao trocar de aba
   return document.getElementById('admin-main');
 }
 
